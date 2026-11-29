@@ -1,5 +1,5 @@
 .application-list__content {
-    background: #F0EFF2;
+    background: #f0eff2;
     height: 100vh;
     margin: 0 auto;
     max-width: 1540px;
@@ -21,7 +21,7 @@
 }
 
 .table {
-    background: #FFF;
+    background: #fff;
     border-radius: 10px;
     margin: 0 auto;
     margin-top: 40px;
@@ -34,7 +34,7 @@
 }
 
 .table__header {
-    border-bottom: 3px solid #E1E1E1;
+    border-bottom: 3px solid #e1e1e1;
 }
 
 .table__header--item {
@@ -59,15 +59,15 @@
 }
 
 .table__row:not(:last-child) {
-    border-bottom: 2px solid #E1E1E1;
+    border-bottom: 2px solid #e1e1e1;
 }
 
 .tab__content {
     display: none;
 }
 
-#tab1:checked~#content1,
-#tab2:checked~#content2 {
+#tab1:checked ~ #content1,
+#tab2:checked ~ #content2 {
     display: block;
 }
 
@@ -75,7 +75,7 @@
     color: #737373;
 }
 
-.application__tab--input:checked+.application__tab--label {
+.application__tab--input:checked + .application__tab--label {
     color: #000;
     font-weight: bold;
 }
@@ -85,7 +85,7 @@
     margin-top: 15px;
 }
 
-.application__tab--label:first-of-type{
+.application__tab--label:first-of-type {
     margin-left: 50px;
     margin-right: 70px;
 }
