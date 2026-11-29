@@ -333,22 +333,26 @@ class AttendanceControllerTest extends TestCase
 
     /**
      * 開く日が 2026-06-03 で URL の日付が昨日の 2026-06-02 なら、200 で開けることを確かめる。
-     * 2026-06-02 の勤怠がないときに、一般ユーザーが 2026-06-03 に GET /attendance/date/2026-06-02 を送り、findOrNewForDate() が昨日の日付を通して、200 で user.user-detail が返り、「2026年」と「6月2日」が出て、送り先が /attendance/date/2026-06-02 のフォームが出るかを見る。
+     * 2026-06-02 の勤怠がないときに、「山田太郎」の一般ユーザーが 2026-06-03 に GET /attendance/date/2026-06-02 を送り、findOrNewForDate() が昨日の日付を通して、200 で「2026年」と「6月2日」が出て、送り先が /attendance/date/2026-06-02 のフォームが出て、user.user-detail が返り、名前の欄に「山田太郎」が出て、出勤、退勤、備考の欄が空で出るかを見る。
      *
      * @return void 返す値はない
      */
     public function test_detail_of_day_without_record_is_shown(): void
     {
-        $user = User::factory()->create(['admin_status' => false]);
+        $user = User::factory()->create(['admin_status' => false, 'name' => '山田太郎']);
         $this->travelTo(Carbon::parse('2026-06-03 10:00:00'));
 
         $response = $this->actingAs($user)->get('/attendance/date/2026-06-02');
 
         $response->assertOk();
-        $response->assertViewIs('user.user-detail');
         $response->assertSee('2026年');
         $response->assertSee('6月2日');
         $response->assertSee('action="'.url('/attendance/date/2026-06-02').'"', false);
+        $response->assertViewIs('user.user-detail');
+        $response->assertSee('name="name" value="山田太郎"', false);
+        $response->assertSee('name="new_clock_in" value=""', false);
+        $response->assertSee('name="new_clock_out" value=""', false);
+        $response->assertSee('id="comment" name="comment"></textarea>', false);
     }
 
     /**

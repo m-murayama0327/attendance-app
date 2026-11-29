@@ -17,6 +17,14 @@ class UserTest extends TestCase
 {
     use RefreshDatabase;
 
+    // 勤怠登録画面（attendance-register.blade.php）が打刻の種類ごとにボタンに出す文字
+    private const BUTTON_LABELS = [
+        AttendanceRecord::ACTION_CLOCK_IN => '出勤',
+        AttendanceRecord::ACTION_CLOCK_OUT => '退勤',
+        AttendanceRecord::ACTION_BREAK_IN => '休憩入',
+        AttendanceRecord::ACTION_BREAK_OUT => '休憩戻',
+    ];
+
     /**
      * 会員登録をすると、登録したユーザーに VerifyEmail の通知が送られることを確かめる。
      * ログインしていない人が POST /register に送り、クラスの宣言の implements MustVerifyEmail で Laravel が登録の後に認証メールを送るようにして、登録したユーザーに VerifyEmail の通知が1通送られ、ユーザーが1行でき、email_verified_at が null で、/attendance に移り、ログインした状態になるかを見る。
@@ -104,7 +112,7 @@ class UserTest extends TestCase
 
     /**
      * 管理者1人と一般ユーザー2人がいても、スタッフ一覧に管理者の名前が出ないことを確かめる。
-     * 管理者が GET /admin/staff/list を開き、scopeGeneral() が管理者を除いて、200 で admin.staff-list に一般ユーザーの名前、メール、勤怠一覧のリンクが id の順で出るかを見る。
+     * 管理者が GET /admin/staff/list を開き、scopeGeneral() が管理者を除いて、200 で管理者の名前が出ず、admin.staff-list に一般ユーザーの名前、メール、勤怠一覧のリンクが id の順で出て、見出し「スタッフ一覧」と表の見出し「名前」「メールアドレス」「月次勤怠」がこの順に出て、各行のリンクの文字が「詳細」かを見る。
      *
      * @return void 返す値はない
      */
@@ -117,7 +125,6 @@ class UserTest extends TestCase
         $response = $this->actingAs($admin)->get('/admin/staff/list');
 
         $response->assertOk();
-        $response->assertViewIs('admin.staff-list');
         $response->assertDontSee('管理者太郎');
         $response->assertSeeInOrder([
             '山田太郎',
@@ -127,6 +134,15 @@ class UserTest extends TestCase
             'sato@example.com',
             url('/admin/attendance/staff/'.$otherUser->id),
         ], false);
+        $response->assertViewIs('admin.staff-list');
+        $response->assertSeeInOrder([
+            '<h1 class="content__header--item">スタッフ一覧</h1>',
+            '<p class="table__header--item">名前</p>',
+            '<p class="table__header--item">メールアドレス</p>',
+            '<p class="table__header--item">月次勤怠</p>',
+        ], false);
+        $response->assertSee('href="'.url('/admin/attendance/staff/'.$user->id).'">詳細</a>', false);
+        $response->assertSee('href="'.url('/admin/attendance/staff/'.$otherUser->id).'">詳細</a>', false);
     }
 
     /**
@@ -307,7 +323,7 @@ class UserTest extends TestCase
 
     /**
      * 今日の勤怠がないなら、打刻の画面に「勤務外」が出ることを確かめる。
-     * 今日の勤怠がないときに、一般ユーザーが 2026-06-01 08:00 に GET /attendance を開き、resolveAttendanceStatus() が「勤務外」を返して、200 でボタン clock_in だけが出るかを見る。
+     * 今日の勤怠がないときに、一般ユーザーが 2026-06-01 08:00 に GET /attendance を開き、resolveAttendanceStatus() が「勤務外」を返して、200 で「勤務外」が出て、ボタン clock_in だけが出て、ボタンの文字が「出勤」かを見る。
      *
      * @return void 返す値はない
      */
@@ -325,7 +341,7 @@ class UserTest extends TestCase
 
     /**
      * 退勤も休憩もない勤怠なら、打刻の画面に「出勤中」が出ることを確かめる。
-     * 09:00 出勤で退勤も休憩もない今日の勤怠があるときに、一般ユーザーが GET /attendance を開き、resolveAttendanceStatus() が「出勤中」を返して、200 でボタン clock_out と break_in だけが出るかを見る。
+     * 09:00 出勤で退勤も休憩もない今日の勤怠があるときに、一般ユーザーが GET /attendance を開き、resolveAttendanceStatus() が「出勤中」を返して、200 で「出勤中」が出て、ボタン clock_out と break_in だけが出て、ボタンの文字が「退勤」と「休憩入」かを見る。
      *
      * @return void 返す値はない
      */
@@ -395,7 +411,7 @@ class UserTest extends TestCase
     }
 
     /**
-     * 打刻の画面に、渡した打刻の種類のボタンだけが出て、他の打刻の種類のボタンが出ないことを確かめる。
+     * 打刻の画面に、渡した打刻の種類のボタンだけが出て、他の打刻の種類のボタンが出ず、出たボタンの文字が打刻の種類に合うことを確かめる。
      *
      * @param  TestResponse  $response  打刻の画面を開いた応答
      * @param  array<int, string>  $actions  出るはずのボタンの打刻の種類（AttendanceRecord の ACTION_ の定数）
@@ -406,5 +422,6 @@ class UserTest extends TestCase
         collect(AttendanceRecord::ACTIONS)->each(fn (string $action): TestResponse => in_array($action, $actions, true)
             ? $response->assertSee('value="'.$action.'"', false)
             : $response->assertDontSee('value="'.$action.'"', false));
+        collect($actions)->each(fn (string $action): TestResponse => $response->assertSee('value="'.$action.'">'.self::BUTTON_LABELS[$action].'</button>', false));
     }
 }

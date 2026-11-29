@@ -43,7 +43,7 @@ class AttendanceBreakTest extends TestCase
 
     /**
      * 休憩の戻りがないなら、打刻の画面に「休憩中」が出ることを確かめる。
-     * 今日の 09:00 出勤の勤怠に 12:00 からの戻りのない休憩があるときに、一般ユーザーが 12:30 に GET /attendance を開き、scopeOpen() が戻りのない休憩を残して、200 でボタン break_out だけが出るかを見る。
+     * 今日の 09:00 出勤の勤怠に 12:00 からの戻りのない休憩があるときに、一般ユーザーが 12:30 に GET /attendance を開き、scopeOpen() が戻りのない休憩を残して、200 で「休憩中」が出て、ボタン break_out だけが出て、ボタンの文字が「休憩戻」かを見る。
      *
      * @return void 返す値はない
      */
@@ -67,5 +67,6 @@ class AttendanceBreakTest extends TestCase
         $response->assertDontSee('value="clock_out"', false);
         $response->assertDontSee('value="break_in"', false);
         $response->assertDontSee('value="clock_in"', false);
+        $response->assertSee('value="break_out">休憩戻</button>', false);
     }
 }

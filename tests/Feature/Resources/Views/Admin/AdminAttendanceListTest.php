@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Resources\Views\Admin;
 
+use App\Models\AttendanceRecord;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -64,5 +65,27 @@ class AdminAttendanceListTest extends TestCase
 
         $response->assertOk();
         $response->assertDontSee(url('/admin/attendance/staff/'.$user->id.'/date/2026-06-03'), false);
+    }
+
+    /**
+     * 表示する日にその人の退勤前の勤怠があるなら、退勤、休憩、合計の欄が空で出ることを確かめる。
+     * 一般ユーザー「山田太郎」の 2026-06-03 の勤怠（出勤 09:00:00、休憩なし）の退勤がないときに、管理者が 2026-06-03 に GET /admin/attendance/list を送り、admin-attendance-list.blade.php が $attendance->clock_out ? … : '' などの式で欄を空にして、200 で名前「山田太郎」と出勤 09:00 の後に、中身が空の欄が3つ続けて出るかを見る。
+     *
+     * @return void 返す値はない
+     */
+    public function test_columns_are_empty_before_clock_out(): void
+    {
+        $admin = User::factory()->create(['admin_status' => true]);
+        $user = User::factory()->create(['admin_status' => false, 'name' => '山田太郎']);
+        $this->travelTo(Carbon::parse('2026-06-03 10:00:00'));
+        AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-06-03', 'clock_in' => '09:00:00', 'clock_out' => null]);
+
+        $response = $this->actingAs($admin)->get('/admin/attendance/list');
+
+        $response->assertOk();
+        $this->assertMatchesRegularExpression(
+            '#<p class="table__description--item">山田太郎</p>\s*</td>\s*<td class="table__description">\s*<p class="table__description--item">09:00</p>\s*</td>(\s*<td class="table__description">\s*<p class="table__description--item"></p>\s*</td>){3}#',
+            $response->getContent()
+        );
     }
 }

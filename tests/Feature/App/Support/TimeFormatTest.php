@@ -14,8 +14,8 @@ class TimeFormatTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 今日の勤怠の退勤が null なら、勤怠一覧の今日の行の clock_out が null になることを確かめる。
-     * 09:00 出勤で退勤なしの今日の勤怠があるときに、一般ユーザーが GET /attendance/list を開き、toHourMinute() が null をそのまま返して、今日の行の clock_out と total_time が null かを見る。
+     * 今日の勤怠の退勤が null なら、勤怠一覧の今日の行の clock_out が null になり、画面の今日の行の退勤、休憩、合計の欄が空で出ることを確かめる。
+     * 09:00 出勤で退勤なしの今日の勤怠があるときに、一般ユーザーが GET /attendance/list を開き、toHourMinute() が null をそのまま返して、今日の行の clock_out と total_time が null で、画面の 06/15 の行で、出勤 09:00 の後の退勤、休憩、合計の欄が空で出るかを見る。
      *
      * @return void 返す値はない
      */
@@ -34,6 +34,10 @@ class TimeFormatTest extends TestCase
 
         $response->assertViewHas('formattedAttendanceRecords', fn (array $rows): bool => collect($rows)->firstWhere('full_date', '2026-06-15')['clock_out'] === null);
         $response->assertViewHas('formattedAttendanceRecords', fn (array $rows): bool => collect($rows)->firstWhere('full_date', '2026-06-15')['total_time'] === null);
+        $this->assertMatchesRegularExpression(
+            '#<p class="table__description--item">06/15\(月\)</p>\s*</td>\s*<td class="table__description">\s*<p class="table__description--item">09:00\s*</p>\s*</td>(\s*<td class="table__description">\s*<p class="table__description--item"></p>\s*</td>){3}#',
+            $response->getContent()
+        );
     }
 
     /**

@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class ApplicationTest extends TestCase
@@ -183,8 +184,8 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 自分と他の人の承認待ちの申請があるなら、承認待ちの表に自分の申請だけが出ることを確かめる。
-     * 自分と他の人の承認待ちの申請があるときに、一般ユーザーが GET /stamp_correction_request/list を開き、listRowsFor() がその人の申請だけを選んで、200 で user.user-application-list に「承認待ち」と自分の申請が出て、他の人の申請が出ないかを見る。
+     * 自分と他の人の承認待ちの申請があるなら、承認待ちの表に自分の申請だけが全部出ることを確かめる。
+     * 自分の 2026-06-01 と 2026-06-02 の勤怠に勤怠詳細から備考「自分の申請」で修正を送って作った2件の申請と、他の人の承認待ちの申請（備考「他の人の申請」）があるときに、一般ユーザーが 2026-06-05 に GET /stamp_correction_request/list を開き、listRowsFor() がその人の申請だけを選んで、200 で承認待ちの表に「承認待ち」と「自分の申請」が出て、「他の人の申請」が出ず、user.user-application-list が返り、自分の2件の申請（2026/06/01 と 2026/06/02）がどちらも承認待ちの表に出るかを見る。
      *
      * @return void 返す値はない
      */
@@ -192,17 +193,28 @@ class ApplicationTest extends TestCase
     {
         $user = User::factory()->create(['admin_status' => false]);
         $otherUser = User::factory()->create(['admin_status' => false]);
-        Application::factory()->create(['user_id' => $user->id, 'comment' => '自分の申請']);
+        $this->travelTo(Carbon::parse('2026-06-05 10:00:00'));
+        collect(['2026-06-01', '2026-06-02'])->each(function (string $date) use ($user): void {
+            $attendanceRecord = AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => $date]);
+            $this->actingAs($user)->post('/attendance/'.$attendanceRecord->id, [
+                'new_clock_in' => '08:30',
+                'new_clock_out' => '18:30',
+                'comment' => '自分の申請',
+            ]);
+        });
         Application::factory()->create(['user_id' => $otherUser->id, 'comment' => '他の人の申請']);
 
         $response = $this->actingAs($user)->get('/stamp_correction_request/list');
 
         $response->assertOk();
-        $response->assertViewIs('user.user-application-list');
         $pendingTable = Str::between($response->getContent(), 'id="content1"', 'id="content2"');
         $this->assertStringContainsString('承認待ち', $pendingTable);
         $this->assertStringContainsString('自分の申請', $pendingTable);
         $response->assertDontSee('他の人の申請');
+        $response->assertViewIs('user.user-application-list');
+        $this->assertSame(2, substr_count($pendingTable, '自分の申請'));
+        $this->assertStringContainsString('2026/06/01', $pendingTable);
+        $this->assertStringContainsString('2026/06/02', $pendingTable);
     }
 
     /**
@@ -225,7 +237,7 @@ class ApplicationTest extends TestCase
 
     /**
      * 申請の created_at の日が date と違うなら、申請日に created_at の「2026/06/02」が出ることを確かめる。
-     * date 2026-06-01、created_at 2026-06-02 の申請があるときに、一般ユーザーが GET /stamp_correction_request/list を開き、listRowsFor() が行を作って、名前、対象日、備考、申請日、リンクの順に出るかを見る。
+     * date 2026-06-01、created_at 2026-06-02 の申請があるときに、一般ユーザーが GET /stamp_correction_request/list を開き、listRowsFor() が行を作って、申請日に「2026/06/02」が出て、名前、対象日、備考、申請日、リンクの順に出て、見出し「申請一覧」とタブの文字「承認待ち」「承認済み」が出て、「承認待ち」のタブの入力に checked が付き、2つの表のそれぞれで見出し「状態」「名前」「対象日時」「申請理由」「申請日時」「詳細」がこの順に出て、承認待ちの表の行の頭に状態「承認待ち」が出て、リンクの文字が「詳細」かを見る。
      *
      * @return void 返す値はない
      */
@@ -241,7 +253,23 @@ class ApplicationTest extends TestCase
 
         $response = $this->actingAs($user)->get('/stamp_correction_request/list');
 
+        $response->assertSee('2026/06/02');
         $response->assertSeeInOrder(['山田太郎', '2026/06/01', '打刻の時刻を誤ったため', '2026/06/02', url('/application/'.$application->id)], false);
+        $response->assertSee('<h1 class="content__header--item">申請一覧</h1>', false);
+        $response->assertSeeInOrder(['for="tab1">承認待ち</label>', 'for="tab2">承認済み</label>'], false);
+        $response->assertSee('id="tab1" type="radio" name="tab_item" checked>', false);
+        $headers = [
+            '<p class="table__header--item">状態</p>',
+            '<p class="table__header--item">名前</p>',
+            '<p class="table__header--item">対象日時</p>',
+            '<p class="table__header--item">申請理由</p>',
+            '<p class="table__header--item">申請日時</p>',
+            '<p class="table__header--item">詳細</p>',
+        ];
+        $response->assertSeeInOrder([...$headers, ...$headers], false);
+        $pendingTable = Str::between($response->getContent(), 'id="content1"', 'id="content2"');
+        $this->assertMatchesRegularExpression('#<tr class="table__row">\s*<td class="table__description">\s*<p class="table__description--item">承認待ち</p>#', $pendingTable);
+        $response->assertSee('href="'.url('/application/'.$application->id).'">詳細</a>', false);
     }
 
     /**
@@ -554,8 +582,8 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 管理者が承認した後なら、申請した人の承認済みの表にその申請が出ることを確かめる。
-     * 管理者が承認待ちの申請に POST /stamp_correction_request/approve/{id} を送った後に、一般ユーザーが申請一覧を開き、approve() が申請を承認済みにして、200 で承認待ちの表に出ないかを見る。
+     * 管理者が承認した後なら、申請した人の承認済みの表にその申請が全部出ることを確かめる。
+     * 自分の 2026-06-01 と 2026-06-02 の勤怠に勤怠詳細から備考「打刻の時刻を誤ったため」で修正を送って作った2件の申請に、管理者が POST /stamp_correction_request/approve/{id} を送った後に、一般ユーザーが 2026-06-05 に GET /stamp_correction_request/list を開き、approve() が申請を承認済みにして、200 で承認済みの表に「打刻の時刻を誤ったため」が出て、承認待ちの表に出ず、2件の申請（2026/06/01 と 2026/06/02）がどちらも承認済みの表に出て、承認待ちの表に出ないかを見る。
      *
      * @return void 返す値はない
      */
@@ -563,8 +591,16 @@ class ApplicationTest extends TestCase
     {
         $admin = User::factory()->create(['admin_status' => true]);
         $user = User::factory()->create(['admin_status' => false]);
-        $application = Application::factory()->create(['user_id' => $user->id, 'date' => '2026-06-01', 'comment' => '打刻の時刻を誤ったため']);
-        $this->actingAs($admin)->post('/stamp_correction_request/approve/'.$application->id);
+        $this->travelTo(Carbon::parse('2026-06-05 10:00:00'));
+        collect(['2026-06-01', '2026-06-02'])->each(function (string $date) use ($user): void {
+            $attendanceRecord = AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => $date]);
+            $this->actingAs($user)->post('/attendance/'.$attendanceRecord->id, [
+                'new_clock_in' => '08:30',
+                'new_clock_out' => '18:30',
+                'comment' => '打刻の時刻を誤ったため',
+            ]);
+        });
+        Application::all()->each(fn (Application $application): TestResponse => $this->actingAs($admin)->post('/stamp_correction_request/approve/'.$application->id));
 
         $response = $this->actingAs($user)->get('/stamp_correction_request/list');
 
@@ -573,6 +609,11 @@ class ApplicationTest extends TestCase
         $approvedTable = Str::after($response->getContent(), 'id="content2"');
         $this->assertStringContainsString('打刻の時刻を誤ったため', $approvedTable);
         $this->assertStringNotContainsString('打刻の時刻を誤ったため', $pendingTable);
+        $this->assertSame(2, substr_count($approvedTable, '打刻の時刻を誤ったため'));
+        $this->assertStringContainsString('2026/06/01', $approvedTable);
+        $this->assertStringContainsString('2026/06/02', $approvedTable);
+        $this->assertStringNotContainsString('2026/06/01', $pendingTable);
+        $this->assertStringNotContainsString('2026/06/02', $pendingTable);
     }
 
     /**
@@ -747,14 +788,20 @@ class ApplicationTest extends TestCase
 
     /**
      * 申請の is_approved が true なら、承認済みの表に「承認済み」とその申請が出ることを確かめる。
-     * 自分の承認済みの申請があるときに、一般ユーザーが GET /stamp_correction_request/list を開き、approvalStatus() が「承認済み」を返して、200 で承認済みの表に備考「承認された申請」が出るかを見る。
+     * 「山田太郎」の承認済みの申請（2026-06-01、備考「承認された申請」、created_at 2026-06-02 10:00）があるときに、一般ユーザーが GET /stamp_correction_request/list を開き、approvalStatus() が「承認済み」を返して、200 で承認済みの表に「承認済み」と備考「承認された申請」が出て、承認済みの表に状態、名前、対象日、申請理由、申請日、文字「詳細」の url('/application/{id}') の絶対の URL のリンクがこの順に出るかを見る。
      *
      * @return void 返す値はない
      */
     public function test_approved_applications_are_shown(): void
     {
-        $user = User::factory()->create(['admin_status' => false]);
-        Application::factory()->create(['user_id' => $user->id, 'comment' => '承認された申請', 'is_approved' => true]);
+        $user = User::factory()->create(['admin_status' => false, 'name' => '山田太郎']);
+        $application = Application::factory()->create([
+            'user_id' => $user->id,
+            'date' => '2026-06-01',
+            'comment' => '承認された申請',
+            'is_approved' => true,
+            'created_at' => '2026-06-02 10:00:00',
+        ]);
 
         $response = $this->actingAs($user)->get('/stamp_correction_request/list');
 
@@ -762,6 +809,10 @@ class ApplicationTest extends TestCase
         $approvedTable = Str::after($response->getContent(), 'id="content2"');
         $this->assertStringContainsString('承認済み', $approvedTable);
         $this->assertStringContainsString('承認された申請', $approvedTable);
+        $this->assertMatchesRegularExpression(
+            '#承認済み.*山田太郎.*2026/06/01.*承認された申請.*2026/06/02.*'.preg_quote('href="'.url('/application/'.$application->id).'">詳細</a>', '#').'#s',
+            $approvedTable
+        );
     }
 
     /**

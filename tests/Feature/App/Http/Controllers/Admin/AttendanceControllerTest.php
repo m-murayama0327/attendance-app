@@ -39,7 +39,7 @@ class AttendanceControllerTest extends TestCase
 
     /**
      * その日に一般ユーザーの勤怠があるなら、その人の名前、「09:00」「18:00」「1:00」、/attendance/{id} のリンクが出ることを確かめる。
-     * 一般ユーザーの 2026-06-01 の勤怠（09:00〜18:00、休憩 12:00〜13:00）があるときに、管理者が同じ日に GET /admin/attendance/list を送り、index() がその日の勤怠を探して、200 で中身がちょうど「09:00」「18:00」「1:00」の欄と total_time 08:00 が渡るかを見る。
+     * 一般ユーザーの 2026-06-01 の勤怠（09:00〜18:00、休憩 12:00〜13:00）があるときに、管理者が同じ日に GET /admin/attendance/list を送り、index() がその日の勤怠を探して、200 でその人の名前、中身がちょうど「09:00」「18:00」「1:00」の欄、/attendance/{id} のリンクが出て、total_time 08:00 が渡り、見出し「2026年06月01日の勤怠」と表の見出し「名前」「出勤」「退勤」「休憩」「合計」「詳細」がこの順に出て、行の合計が「8:00」で、リンクの文字が「詳細」かを見る。
      *
      * @return void 返す値はない
      */
@@ -67,6 +67,17 @@ class AttendanceControllerTest extends TestCase
         $response->assertSeeInOrder(['山田 太郎', '>09:00<', '>18:00<', '>1:00<'], false);
         $response->assertSee('href="'.url('/attendance/'.$attendanceRecord->id).'"', false);
         $response->assertViewHas('attendanceRecords', fn ($attendanceRecords): bool => $attendanceRecords->first()->total_time === '08:00');
+        $response->assertSeeInOrder([
+            '<h1 class="content__header--item">2026年06月01日の勤怠</h1>',
+            '<p class="table__header--item">名前</p>',
+            '<p class="table__header--item">出勤</p>',
+            '<p class="table__header--item">退勤</p>',
+            '<p class="table__header--item">休憩</p>',
+            '<p class="table__header--item">合計</p>',
+            '<p class="table__header--item">詳細</p>',
+        ], false);
+        $response->assertSee('<p class="table__description--item">8:00</p>', false);
+        $response->assertSee('href="'.url('/attendance/'.$attendanceRecord->id).'">詳細</a>', false);
     }
 
     /**
@@ -410,7 +421,7 @@ class AttendanceControllerTest extends TestCase
 
     /**
      * 開く日が 2026-06-03 で URL の日付が昨日の 2026-06-02 なら、200 で開けることを確かめる。
-     * 一般ユーザーの 2026-06-02 の勤怠がないときに、管理者が 2026-06-03 に GET /admin/attendance/staff/{id}/date/2026-06-02 を送り、findOrNewForDate() が昨日の日付を通して、200 で admin.admin-detail が返り、「山田 太郎」が出て、送り先が /admin/attendance/staff/{id}/date/2026-06-02 のフォームが出るかを見る。
+     * 一般ユーザーの 2026-06-02 の勤怠がないときに、管理者が 2026-06-03 に GET /admin/attendance/staff/{id}/date/2026-06-02 を送り、findOrNewForDate() が昨日の日付を通して、200 で「山田 太郎」が出て、送り先が /admin/attendance/staff/{id}/date/2026-06-02 のフォームが出て、admin.admin-detail が返り、出勤、退勤、備考の欄が空で出るかを見る。
      *
      * @return void 返す値はない
      */
@@ -423,9 +434,12 @@ class AttendanceControllerTest extends TestCase
         $response = $this->actingAs($admin)->get('/admin/attendance/staff/'.$user->id.'/date/2026-06-02');
 
         $response->assertOk();
-        $response->assertViewIs('admin.admin-detail');
         $response->assertSee('山田 太郎');
         $response->assertSee('action="'.url('/admin/attendance/staff/'.$user->id.'/date/2026-06-02').'"', false);
+        $response->assertViewIs('admin.admin-detail');
+        $this->assertMatchesRegularExpression('#name="new_clock_in"\s+value=""#', $response->getContent());
+        $this->assertMatchesRegularExpression('#name="new_clock_out"\s+value=""#', $response->getContent());
+        $response->assertSee('name="comment" id="comment"></textarea>', false);
     }
 
     /**

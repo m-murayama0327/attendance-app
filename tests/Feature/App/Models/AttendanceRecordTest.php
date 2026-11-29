@@ -977,7 +977,7 @@ class AttendanceRecordTest extends TestCase
 
     /**
      * その人の 2026-06-01 の勤怠（9:00〜18:00、休憩 12:00〜13:00）があるなら、勤怠一覧のその日の行に7つの値が入ることを確かめる。
-     * 2026-06-01 の勤怠があるときに、一般ユーザーが 2026-06-15 に GET /attendance/list を開き、monthlyRows() が行を作って、画面に「1:00」と /attendance/{id} のリンクが出るかを見る。
+     * 2026-06-01 の勤怠があるときに、一般ユーザーが 2026-06-15 に GET /attendance/list を開き、monthlyRows() が行を作って、2026-06-01 の行が 06/01(月)、2026-06-01、09:00、18:00、01:00、08:00、その勤怠の id になり、画面に「1:00」と /attendance/{id} のリンクが出て、見出し「勤怠一覧」と表の見出し「日付」「出勤」「退勤」「休憩」「合計」「詳細」がこの順に出て、2026-06-01 の行に 06/01(月)、09:00、18:00、1:00、8:00、文字「詳細」の /attendance/{id} のリンクがこの順に出て、06/23(火) の行が1つだけ出るかを見る。
      *
      * @return void 返す値はない
      */
@@ -1002,11 +1002,22 @@ class AttendanceRecordTest extends TestCase
         ]);
         $response->assertSee('1:00');
         $response->assertSee('href="'.url('/attendance/'.$attendanceRecord->id).'"', false);
+        $response->assertSeeInOrder([
+            '<h1 class="content__header--item">勤怠一覧</h1>',
+            '<p class="table__header--item">日付</p>',
+            '<p class="table__header--item">出勤</p>',
+            '<p class="table__header--item">退勤</p>',
+            '<p class="table__header--item">休憩</p>',
+            '<p class="table__header--item">合計</p>',
+            '<p class="table__header--item">詳細</p>',
+        ], false);
+        $response->assertSeeInOrder(['06/01(月)', '09:00', '>18:00<', '>1:00<', '>8:00<', 'href="'.url('/attendance/'.$attendanceRecord->id).'">詳細</a>'], false);
+        $this->assertSame(1, substr_count($response->getContent(), '06/23(火)'));
     }
 
     /**
-     * その人の勤怠（09:00 出勤）と他の人の勤怠（07:45 出勤）があるなら、09:00 が出て、07:45 が出ないことを確かめる。
-     * 自分と他の人の勤怠があるときに、一般ユーザーが 2026-06-15 に GET /attendance/list を開き、monthlyRows() がその人の勤怠だけを選んで、200 で user.user-attendance-list を出すかを見る。
+     * その人の同じ月の複数の日の勤怠と他の人の勤怠があるなら、その人の勤怠の出勤の時刻が全部出て、他の人の出勤の時刻が出ないことを確かめる。
+     * 自分の 2026-06-01（09:00 出勤）、2026-06-02（09:10 出勤）、2026-06-30（09:20 出勤）の勤怠と他の人の 2026-06-02 の勤怠（07:45 出勤）があるときに、一般ユーザーが 2026-06-15 に GET /attendance/list を開き、monthlyRows() がその人の勤怠だけを選んで、200 で 09:00 が出て、07:45 が出ず、user.user-attendance-list を出し、09:00、09:10、09:20 が全部出るかを見る。
      *
      * @return void 返す値はない
      */
@@ -1015,20 +1026,23 @@ class AttendanceRecordTest extends TestCase
         $user = User::factory()->create(['admin_status' => false]);
         $otherUser = User::factory()->create(['admin_status' => false]);
         AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-06-01', 'clock_in' => '09:00:00']);
+        AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-06-02', 'clock_in' => '09:10:00']);
+        AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-06-30', 'clock_in' => '09:20:00']);
         AttendanceRecord::factory()->create(['user_id' => $otherUser->id, 'date' => '2026-06-02', 'clock_in' => '07:45:00']);
         $this->travelTo(Carbon::parse('2026-06-15 10:00:00'));
 
         $response = $this->actingAs($user)->get('/attendance/list');
 
         $response->assertOk();
-        $response->assertViewIs('user.user-attendance-list');
         $response->assertSee('09:00');
         $response->assertDontSee('07:45');
+        $response->assertViewIs('user.user-attendance-list');
+        $response->assertSeeInOrder(['09:00', '09:10', '09:20']);
     }
 
     /**
      * 選んだ人の勤怠（09:00 出勤）と他の一般ユーザーの勤怠（07:45 出勤）があるなら、09:00 が出て、07:45 が出ないことを確かめる。
-     * 2人の勤怠があるときに、管理者が 2026-06-15 に GET /admin/attendance/staff/{id} を開き、monthlyRows() が選んだ人の勤怠だけを選んで、200 で admin.staff-attendance-list に「山田太郎さんの勤怠」と CSV 出力の user_id が出るかを見る。
+     * 選んだ人の 2026-06-01 の勤怠（09:00〜18:00、休憩 12:00〜13:00）と他の一般ユーザーの 2026-06-01 の勤怠（07:45 出勤）があるときに、管理者が 2026-06-15 に GET /admin/attendance/staff/{id} を開き、monthlyRows() が選んだ人の勤怠だけを選んで、200 で 09:00 が出て、07:45 が出ず、「山田太郎さんの勤怠」と CSV 出力の user_id が出て、admin.staff-attendance-list を出し、表の見出し「日付」「出勤」「退勤」「休憩」「合計」「詳細」がこの順に出て、その日の行に日付 06/01(月)、出勤 09:00、退勤 18:00、休憩 1:00、合計 8:00 がこの順に出て、CSV のフォームの送り先 action="/export" とボタン「CSV出力」が出るかを見る。
      *
      * @return void 返す値はない
      */
@@ -1037,18 +1051,31 @@ class AttendanceRecordTest extends TestCase
         $admin = User::factory()->create(['admin_status' => true]);
         $user = User::factory()->create(['admin_status' => false, 'name' => '山田太郎']);
         $otherUser = User::factory()->create(['admin_status' => false]);
-        AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-06-01', 'clock_in' => '09:00:00']);
+        $attendanceRecord = AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-06-01', 'clock_in' => '09:00:00', 'clock_out' => '18:00:00']);
+        AttendanceBreak::factory()->create(['attendance_record_id' => $attendanceRecord->id, 'break_in' => '12:00:00', 'break_out' => '13:00:00']);
+        $attendanceRecord->recalculate();
         AttendanceRecord::factory()->create(['user_id' => $otherUser->id, 'date' => '2026-06-01', 'clock_in' => '07:45:00']);
         $this->travelTo(Carbon::parse('2026-06-15 10:00:00'));
 
         $response = $this->actingAs($admin)->get('/admin/attendance/staff/'.$user->id);
 
         $response->assertOk();
-        $response->assertViewIs('admin.staff-attendance-list');
         $response->assertSee('09:00');
         $response->assertDontSee('07:45');
         $response->assertSee('山田太郎さんの勤怠');
         $response->assertSee('name="user_id" value="'.$user->id.'"', false);
+        $response->assertViewIs('admin.staff-attendance-list');
+        $response->assertSeeInOrder([
+            '<p class="table__header--item">日付</p>',
+            '<p class="table__header--item">出勤</p>',
+            '<p class="table__header--item">退勤</p>',
+            '<p class="table__header--item">休憩</p>',
+            '<p class="table__header--item">合計</p>',
+            '<p class="table__header--item">詳細</p>',
+        ], false);
+        $response->assertSeeInOrder(['>06/01(月)<', '>09:00<', '>18:00<', '>1:00<', '>8:00<'], false);
+        $response->assertSee('action="/export"', false);
+        $response->assertSee('value="CSV出力"', false);
     }
 
     /**
@@ -1249,7 +1276,7 @@ class AttendanceRecordTest extends TestCase
 
     /**
      * ?date= が「前日」の送り先の 2026-05-31 なら、「2026/05/31」と 08:15 が出ることを確かめる。
-     * 一般ユーザーの 2026-05-31 の勤怠（08:15〜17:15）があるときに、管理者が 2026-06-01 の勤怠一覧から「前日」の送り先を開き、parseDateQuery() が日付を読んで、その日の勤怠が出るかを見る。
+     * 一般ユーザーの 2026-05-31 の勤怠（08:15〜17:15）があるときに、管理者が 2026-06-01 に GET /admin/attendance/list を開き、最初の画面に出たリンク href="?date=2026-05-31">前日</a> の送り先を開き、parseDateQuery() が日付を読んで、「2026/05/31」と 08:15 が出るかを見る。
      *
      * @return void 返す値はない
      */
@@ -1259,17 +1286,18 @@ class AttendanceRecordTest extends TestCase
         $user = User::factory()->create(['admin_status' => false]);
         AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-05-31', 'clock_in' => '08:15:00', 'clock_out' => '17:15:00']);
         $this->travelTo(Carbon::parse('2026-06-01 10:00:00'));
-        $previousDay = $this->actingAs($admin)->get('/admin/attendance/list')->viewData('previousDay');
+        $firstResponse = $this->actingAs($admin)->get('/admin/attendance/list');
 
-        $response = $this->actingAs($admin)->get('/admin/attendance/list?'.http_build_query(['date' => $previousDay]));
+        $response = $this->actingAs($admin)->get('/admin/attendance/list?'.http_build_query(['date' => '2026-05-31']));
 
         $response->assertSee('2026/05/31');
         $response->assertSee('08:15');
+        $firstResponse->assertSee('href="?date=2026-05-31">前日</a>', false);
     }
 
     /**
      * ?date= が「翌日」の送り先の 2026-06-02 なら、「2026/06/02」と 08:15 が出ることを確かめる。
-     * 一般ユーザーの 2026-06-02 の勤怠（08:15〜17:15）があるときに、管理者が 2026-06-03 に 2026-06-01 の勤怠一覧から「翌日」の送り先を開き、parseDateQuery() が日付を読んで、その日の勤怠が出るかを見る。
+     * 一般ユーザーの 2026-06-02 の勤怠（08:15〜17:15）があるときに、管理者が 2026-06-03 に GET /admin/attendance/list?date=2026-06-01 を開き、最初の画面に出たリンク href="?date=2026-06-02">翌日</a> の送り先を開き、parseDateQuery() が日付を読んで、「2026/06/02」と 08:15 が出るかを見る。
      *
      * @return void 返す値はない
      */
@@ -1279,12 +1307,13 @@ class AttendanceRecordTest extends TestCase
         $user = User::factory()->create(['admin_status' => false]);
         AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-06-02', 'clock_in' => '08:15:00', 'clock_out' => '17:15:00']);
         $this->travelTo(Carbon::parse('2026-06-03 10:00:00'));
-        $nextDay = $this->actingAs($admin)->get('/admin/attendance/list?'.http_build_query(['date' => '2026-06-01']))->viewData('nextDay');
+        $firstResponse = $this->actingAs($admin)->get('/admin/attendance/list?'.http_build_query(['date' => '2026-06-01']));
 
-        $response = $this->actingAs($admin)->get('/admin/attendance/list?'.http_build_query(['date' => $nextDay]));
+        $response = $this->actingAs($admin)->get('/admin/attendance/list?'.http_build_query(['date' => '2026-06-02']));
 
         $response->assertSee('2026/06/02');
         $response->assertSee('08:15');
+        $firstResponse->assertSee('href="?date=2026-06-02">翌日</a>', false);
     }
 
     /**
@@ -1308,7 +1337,7 @@ class AttendanceRecordTest extends TestCase
 
     /**
      * ?date= が「前月」の送り先の 2026-05 なら、「2026/05」、05/10、08:15 が出て、07:45 が出ないことを確かめる。
-     * 自分の 2026-05-10（08:15 出勤）と 2026-06-10（07:45 出勤）の勤怠があるときに、一般ユーザーが 2026-06-15 に勤怠一覧から「前月」の送り先を開き、parseDateQuery() が月を読むかを見る。
+     * 自分の 2026-05-10（08:15 出勤）と 2026-06-10（07:45 出勤）の勤怠があるときに、一般ユーザーが 2026-06-15 に GET /attendance/list を開き、最初の画面に出たリンク href="?date=2026-05">前月</a> の送り先を開き、parseDateQuery() が月を読んで、「2026/05」、05/10、08:15 が出て、07:45 が出ないかを見る。
      *
      * @return void 返す値はない
      */
@@ -1318,19 +1347,20 @@ class AttendanceRecordTest extends TestCase
         AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-05-10', 'clock_in' => '08:15:00']);
         AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-06-10', 'clock_in' => '07:45:00']);
         $this->travelTo(Carbon::parse('2026-06-15 10:00:00'));
-        $previousMonth = $this->actingAs($user)->get('/attendance/list')->viewData('previousMonth');
+        $firstResponse = $this->actingAs($user)->get('/attendance/list');
 
-        $response = $this->actingAs($user)->get('/attendance/list?'.http_build_query(['date' => $previousMonth]));
+        $response = $this->actingAs($user)->get('/attendance/list?'.http_build_query(['date' => '2026-05']));
 
         $response->assertSee('2026/05');
         $response->assertSee('05/10');
         $response->assertSee('08:15');
         $response->assertDontSee('07:45');
+        $firstResponse->assertSee('href="?date=2026-05">前月</a>', false);
     }
 
     /**
      * ?date= が「翌月」の送り先の 2026-07 なら、「2026/07」、07/10、08:15 が出て、07:45 が出ないことを確かめる。
-     * 自分の 2026-07-10（08:15 出勤）と 2026-06-10（07:45 出勤）の勤怠があるときに、一般ユーザーが 2026-07-15 に 2026-06 の勤怠一覧から「翌月」の送り先を開き、parseDateQuery() が月を読むかを見る。
+     * 自分の 2026-07-10（08:15 出勤）と 2026-06-10（07:45 出勤）の勤怠があるときに、一般ユーザーが 2026-07-15 に GET /attendance/list?date=2026-06 を開き、最初の画面に出たリンク href="?date=2026-07">翌月</a> の送り先を開き、parseDateQuery() が月を読んで、「2026/07」、07/10、08:15 が出て、07:45 が出ないかを見る。
      *
      * @return void 返す値はない
      */
@@ -1340,19 +1370,20 @@ class AttendanceRecordTest extends TestCase
         AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-07-10', 'clock_in' => '08:15:00']);
         AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-06-10', 'clock_in' => '07:45:00']);
         $this->travelTo(Carbon::parse('2026-07-15 10:00:00'));
-        $nextMonth = $this->actingAs($user)->get('/attendance/list?'.http_build_query(['date' => '2026-06']))->viewData('nextMonth');
+        $firstResponse = $this->actingAs($user)->get('/attendance/list?'.http_build_query(['date' => '2026-06']));
 
-        $response = $this->actingAs($user)->get('/attendance/list?'.http_build_query(['date' => $nextMonth]));
+        $response = $this->actingAs($user)->get('/attendance/list?'.http_build_query(['date' => '2026-07']));
 
         $response->assertSee('2026/07');
         $response->assertSee('07/10');
         $response->assertSee('08:15');
         $response->assertDontSee('07:45');
+        $firstResponse->assertSee('href="?date=2026-07">翌月</a>', false);
     }
 
     /**
      * ?date= がスタッフ別の勤怠一覧の「前月」の送り先の 2026-05 なら、「2026/05」、05/10、08:15 が出て、07:45 が出ないことを確かめる。
-     * 一般ユーザーの 2026-05-10 と 2026-06-10 の勤怠があるときに、管理者がスタッフ別の勤怠一覧から「前月」の送り先を開き、parseDateQuery() が月を読んで、CSV 出力の year_month が 2026-05 かを見る。
+     * 一般ユーザーの 2026-05-10（08:15 出勤）と 2026-06-10（07:45 出勤）の勤怠があるときに、管理者が 2026-06-15 に GET /admin/attendance/staff/{id} を開き、最初の画面に出たリンク href="?date=2026-05">前月</a> の送り先を開き、parseDateQuery() が月を読んで、「2026/05」、05/10、08:15 が出て、07:45 が出ず、CSV 出力の year_month が 2026-05 かを見る。
      *
      * @return void 返す値はない
      */
@@ -1363,20 +1394,21 @@ class AttendanceRecordTest extends TestCase
         AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-05-10', 'clock_in' => '08:15:00']);
         AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-06-10', 'clock_in' => '07:45:00']);
         $this->travelTo(Carbon::parse('2026-06-15 10:00:00'));
-        $previousMonth = $this->actingAs($admin)->get('/admin/attendance/staff/'.$user->id)->viewData('previousMonth');
+        $firstResponse = $this->actingAs($admin)->get('/admin/attendance/staff/'.$user->id);
 
-        $response = $this->actingAs($admin)->get('/admin/attendance/staff/'.$user->id.'?'.http_build_query(['date' => $previousMonth]));
+        $response = $this->actingAs($admin)->get('/admin/attendance/staff/'.$user->id.'?'.http_build_query(['date' => '2026-05']));
 
         $response->assertSee('2026/05');
         $response->assertSee('05/10');
         $response->assertSee('08:15');
         $response->assertDontSee('07:45');
         $response->assertSee('name="year_month" value="2026-05"', false);
+        $firstResponse->assertSee('href="?date=2026-05">前月</a>', false);
     }
 
     /**
      * ?date= がスタッフ別の勤怠一覧の「翌月」の送り先の 2026-07 なら、「2026/07」、07/10、08:15 が出て、07:45 が出ないことを確かめる。
-     * 一般ユーザーの 2026-07-10 と 2026-06-10 の勤怠があるときに、管理者が 2026-07-15 に 2026-06 のスタッフ別の勤怠一覧から「翌月」の送り先を開き、parseDateQuery() が月を読むかを見る。
+     * 一般ユーザーの 2026-07-10（08:15 出勤）と 2026-06-10（07:45 出勤）の勤怠があるときに、管理者が 2026-07-15 に GET /admin/attendance/staff/{id}?date=2026-06 を開き、最初の画面に出たリンク href="?date=2026-07">翌月</a> の送り先を開き、parseDateQuery() が月を読んで、「2026/07」、07/10、08:15 が出て、07:45 が出ないかを見る。
      *
      * @return void 返す値はない
      */
@@ -1387,14 +1419,15 @@ class AttendanceRecordTest extends TestCase
         AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-07-10', 'clock_in' => '08:15:00']);
         AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-06-10', 'clock_in' => '07:45:00']);
         $this->travelTo(Carbon::parse('2026-07-15 10:00:00'));
-        $nextMonth = $this->actingAs($admin)->get('/admin/attendance/staff/'.$user->id.'?'.http_build_query(['date' => '2026-06']))->viewData('nextMonth');
+        $firstResponse = $this->actingAs($admin)->get('/admin/attendance/staff/'.$user->id.'?'.http_build_query(['date' => '2026-06']));
 
-        $response = $this->actingAs($admin)->get('/admin/attendance/staff/'.$user->id.'?'.http_build_query(['date' => $nextMonth]));
+        $response = $this->actingAs($admin)->get('/admin/attendance/staff/'.$user->id.'?'.http_build_query(['date' => '2026-07']));
 
         $response->assertSee('2026/07');
         $response->assertSee('07/10');
         $response->assertSee('08:15');
         $response->assertDontSee('07:45');
+        $firstResponse->assertSee('href="?date=2026-07">翌月</a>', false);
     }
 
     /**
@@ -1577,7 +1610,7 @@ class AttendanceRecordTest extends TestCase
 
     /**
      * 勤怠の休憩を 15:00〜15:15、12:00〜13:00 の順に作っても、12:00〜13:00、15:00〜15:15 の順で出ることを確かめる。
-     * 休憩2行の勤怠があるときに、一般ユーザーが自分の勤怠を GET /attendance/{id} で開き、toDetailData() が休憩を入りの早い順に並べて、追加用の空の行が new_break_in[2] に出るかを見る。
+     * 休憩2行の勤怠があるときに、一般ユーザーが自分の勤怠を GET /attendance/{id} で開き、toDetailData() が休憩を入りの早い順に並べて、休憩が 12:00〜13:00、15:00〜15:15 の順で出て、追加用の空の行が new_break_in[2] に出て、休憩の行の名前が「休憩」「休憩2」で、追加用の空の行の名前が「休憩3」かを見る。
      *
      * @return void 返す値はない
      */
@@ -1592,6 +1625,14 @@ class AttendanceRecordTest extends TestCase
 
         $response->assertSeeInOrder(['value="12:00"', 'value="13:00"', 'value="15:00"', 'value="15:15"'], false);
         $response->assertSee('name="new_break_in[2]" value=""', false);
+        $response->assertSeeInOrder([
+            '<label class="form__header">休憩</label>',
+            'name="new_break_in[0]"',
+            '<label class="form__header">休憩2</label>',
+            'name="new_break_in[1]"',
+            '<label class="form__header">休憩3</label>',
+            'name="new_break_in[2]"',
+        ], false);
     }
 
     /**
