@@ -11,7 +11,7 @@ class AttendanceBreak extends Model
 {
     use HasBreakTimes, HasFactory;
 
-    // 要件のテーブルの名前は breaks で、クラスの名前から決まる attendance_breaks と違うため、指定する
+    // 要件のテーブルの名前は breaks で、クラスの名前から決まる attendance_breaks と違うため、テーブルの名前を指定する。
     protected $table = 'breaks';
 
     protected $fillable = [

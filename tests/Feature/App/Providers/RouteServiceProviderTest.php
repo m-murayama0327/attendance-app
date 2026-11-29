@@ -11,8 +11,7 @@ class RouteServiceProviderTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * URL の番号が申請のない番号（999）なら、404 になることを確かめる。
-     * 申請が1件もないときに、管理者が GET /stamp_correction_request/approve/999 を開き、boot() が attendance_correct_request_id を申請として読んで、404 になるかを見る。
+     * 管理者が修正申請の承認画面を申請のない番号で開くと、boot() が URL の番号を申請として探し、見つからない応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */

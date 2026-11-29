@@ -11,8 +11,7 @@ class HomeControllerTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 開く人がログインしている一般ユーザーなら、打刻画面に移ることを確かめる。
-     * ログインしている一般ユーザーが GET / を送り、__invoke() が homePath() の移り先を選んで、/attendance に移るかを見る。
+     * 一般ユーザーがトップの URL を開くと、__invoke() が打刻画面に移すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -26,8 +25,7 @@ class HomeControllerTest extends TestCase
     }
 
     /**
-     * 開く人がログインしている管理者なら、勤怠一覧画面（管理者）に移ることを確かめる。
-     * ログインしている管理者が GET / を送り、__invoke() が homePath() の移り先を選んで、/admin/attendance/list に移るかを見る。
+     * 管理者がトップの URL を開くと、__invoke() が管理者の勤怠一覧画面に移すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -41,8 +39,7 @@ class HomeControllerTest extends TestCase
     }
 
     /**
-     * 開く人がログインしていない人なら、/login に移ることを確かめる。
-     * ログインしていない人が GET / を送り、__invoke() がログインしているかで移る先を決めて、/login に移るかを見る。
+     * ログインしていない人がトップの URL を開くと、__invoke() がログイン画面に移すことを確かめる。
      *
      * @return void 返す値はない
      */

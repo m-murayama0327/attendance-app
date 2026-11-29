@@ -11,8 +11,7 @@ class LoginRequestTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * email が空なら、email に「メールアドレスを入力してください」が出ることを確かめる。
-     * 一般ユーザーがいるときに、ログインしていない人が POST /login で email を空にして送り、rules() が email の required で止めて、「メールアドレスを入力してください」が出て、ログインしていないままかを見る。
+     * 一般ユーザーのログインで email を空にして送ると、rules() が email を必須の文言で止め、ログインさせないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -27,8 +26,7 @@ class LoginRequestTest extends TestCase
     }
 
     /**
-     * 送る先が /admin/login で email が空でも、email に「メールアドレスを入力してください」が出ることを確かめる。
-     * 管理者がいるときに、ログインしていない人が POST /admin/login で email を空にして送り、rules() が email の required で止めて、「メールアドレスを入力してください」が出て、ログインしていないままかを見る。
+     * 管理者のログインで email を空にして送っても、rules() が email を必須の文言で止め、ログインさせないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -43,8 +41,7 @@ class LoginRequestTest extends TestCase
     }
 
     /**
-     * email が abc なら、email に「メールアドレスはメール形式で入力してください」が出ることを確かめる。
-     * 一般ユーザーがいるときに、ログインしていない人が POST /login で email を abc にして送り、rules() が email の email で止めて、「メールアドレスはメール形式で入力してください」が出て、ログインしていないままかを見る。
+     * ログインで email をメールの形でない文字にして送ると、rules() が email をメール形式の文言で止め、ログインさせないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -59,8 +56,7 @@ class LoginRequestTest extends TestCase
     }
 
     /**
-     * password が空なら、password に「パスワードを入力してください」が出ることを確かめる。
-     * 一般ユーザーがいるときに、ログインしていない人が POST /login で password を空にして送り、rules() が password の required で止めて、「パスワードを入力してください」が出て、ログインしていないままかを見る。
+     * 一般ユーザーのログインで password を空にして送ると、rules() が password を必須の文言で止め、ログインさせないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -75,8 +71,7 @@ class LoginRequestTest extends TestCase
     }
 
     /**
-     * 送る先が /admin/login で password が空でも、password に「パスワードを入力してください」が出ることを確かめる。
-     * 管理者がいるときに、ログインしていない人が POST /admin/login で password を空にして送り、rules() が password の required で止めて、「パスワードを入力してください」が出て、ログインしていないままかを見る。
+     * 管理者のログインで password を空にして送っても、rules() が password を必須の文言で止め、ログインさせないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -91,8 +86,8 @@ class LoginRequestTest extends TestCase
     }
 
     /**
-     * password が配列 ['password'] なら、password に「パスワードは文字で入力してください」が出ることを確かめる。
-     * 一般ユーザーがいるときに、ログインしていない人が POST /login で password を配列 ['password'] にして送り、rules() が password の string で止めて、「パスワードは文字で入力してください」が出て、ログインしていないままかを見る。
+     * ログインで password を配列にして送ると、rules() が password を文字で入力する文言で止め、ログインさせないことを確かめる。
+     * 中身が登録どおりのパスワードでも止まることが分かるように、password を登録したパスワードを1つだけ入れた配列にする。
      *
      * @return void 返す値はない
      */

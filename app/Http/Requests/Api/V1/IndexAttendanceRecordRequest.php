@@ -6,14 +6,15 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class IndexAttendanceRecordRequest extends FormRequest
 {
-    // 要件で決まった1ページあたりの件数で、送られないときはこの件数で返す。
+    // 送られないときに返す1ページあたりの件数は、要件で決まっている。
     public const DEFAULT_PER_PAGE = 20;
 
-    // 要件で決まった1ページあたりの件数の上限で、これより多い件数は受けない。
+    // 受け付ける1ページあたりの件数の上限は、要件で決まっている。
     public const MAX_PER_PAGE = 100;
 
     /**
-     * 勤怠一覧は認証も認可も要らないので、だれにでも true を返す。
+     * true を返す。
+     * 勤怠一覧はログインしていない人も読める操作のため、送った人を確かめずに true を返す。
      *
      * @return bool いつも true
      */
@@ -23,7 +24,8 @@ class IndexAttendanceRecordRequest extends FormRequest
     }
 
     /**
-     * 勤怠一覧の絞り込みとページの指定の決まりを返す。どの項目も送らなくてよい。
+     * 勤怠一覧の絞り込みとページの指定の決まりを返す。
+     * 絞り込まない一覧も返せるように、どの項目も必須にしない。
      *
      * @return array<string, array<int, string>> 入力項目ごとの決まり
      */
@@ -39,7 +41,8 @@ class IndexAttendanceRecordRequest extends FormRequest
     }
 
     /**
-     * 決まりに反したときの文言を返す。要件に文言がないので、公開API の他の文言の形にそろえて決めた文言を使う。
+     * 決まりに反したときの文言を返す。
+     * 要件に文言がないため、公開API の他の文言の形にそろえて決めた文言を使う。
      *
      * @return array<string, string> 決まりごとの文言
      */

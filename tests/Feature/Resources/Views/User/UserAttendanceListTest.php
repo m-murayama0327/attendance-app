@@ -12,8 +12,8 @@ class UserAttendanceListTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 開く日が 2026-06-03 で行の日付が 2026-06-02（昨日）なら、勤怠がない日の行に「詳細」のリンクが出ることを確かめる。
-     * 自分の 2026-06-02 の勤怠がないときに、一般ユーザーが 2026-06-03 に GET /attendance/list を送り、user-attendance-list.blade.php が @elseif で行の日付を今日と比べて、200 で /attendance/date/2026-06-02 の「詳細」のリンクが出るかを見る。
+     * 行の日付が昨日のときに一般ユーザーが勤怠一覧を開くと、user-attendance-list.blade.php が勤怠がない日の行に詳細のリンクと空の欄を出すことを確かめる。
+     * 昨日と今日の境目でリンクの出し分けを誤ると分かるように、行の日付を開く日の前日にする。
      *
      * @return void 返す値はない
      */
@@ -25,12 +25,16 @@ class UserAttendanceListTest extends TestCase
         $response = $this->actingAs($user)->get('/attendance/list');
 
         $response->assertOk();
+        $this->assertMatchesRegularExpression(
+            '#<p class="table__description--item">06/02\(火\)</p>\s*</td>(\s*<td class="table__description">\s*<p class="table__description--item">\s*</p>\s*</td>){4}#',
+            $response->getContent()
+        );
         $response->assertSee('href="'.url('/attendance/date/2026-06-02').'"', false);
     }
 
     /**
-     * 開く日も行の日付も 2026-06-03（今日）なら、勤怠がない日の行に /attendance/date/2026-06-03 が出ないことを確かめる。
-     * 自分の 2026-06-03 の勤怠がないときに、一般ユーザーが 2026-06-03 に GET /attendance/list を送り、user-attendance-list.blade.php が @elseif で行の日付を今日と比べて、200 で /attendance/date/2026-06-03 が出ないかを見る。
+     * 行の日付が今日のときに一般ユーザーが勤怠一覧を開くと、user-attendance-list.blade.php が勤怠がない日の行に詳細のリンクを出さないことを確かめる。
+     * 昨日と今日の境目でリンクの出し分けを誤ると分かるように、行の日付を開く日と同じ日にする。
      *
      * @return void 返す値はない
      */

@@ -7,7 +7,8 @@ use Laravel\Fortify\Http\Requests\LoginRequest as FortifyLoginRequest;
 class LoginRequest extends FortifyLoginRequest
 {
     /**
-     * ログインは、ログインしていない人が行うので、だれでも送れるようにする。
+     * true を返す。
+     * ログインはログインしていない人が行うため、送った人を確かめずに true を返す。
      *
      * @return bool 常に true
      */

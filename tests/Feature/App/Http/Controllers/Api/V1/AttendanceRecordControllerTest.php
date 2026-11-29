@@ -17,8 +17,7 @@ class AttendanceRecordControllerTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * ログインしていない人が API で勤怠の一覧を開くと、持ち主の付いた勤怠がページに分けた形で返ることを確かめる。
-     * 一般ユーザー A の勤怠が2件と一般ユーザー B の勤怠が1件あるときに、ログインしていない人が GET /api/v1/attendance-records を開き、index() が勤怠を持ち主と一緒に読み（with('user')）ページに分けた形で返して、200 で、data が3行、meta に current_page、last_page、per_page、total があり、各行に user の id と name があり、breaks と applications がなく、links があるかを見る。
+     * ログインしていない人が API で勤怠の一覧を開くと、index() が持ち主の付いた勤怠をページに分けた形で返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -44,8 +43,8 @@ class AttendanceRecordControllerTest extends TestCase
     }
 
     /**
-     * 勤怠の一覧が日付の新しい順に並び、同じ日の中では id の大きい順に並ぶことを確かめる。
-     * 2026-06-02 の勤怠が2件とその後に作った 2026-06-01 の勤怠が1件あるときに、ログインしていない人が GET /api/v1/attendance-records を開き、index() が日付の新しい順に並べ（latest('date')）同じ日は id の大きい順にして（orderByDesc('id')）、200 で data の順が 2026-06-02 の id の大きい行、2026-06-02 の id の小さい行、2026-06-01 の行かを見る。
+     * API で勤怠の一覧を開くと、index() が勤怠を日付の新しい順に並べ、同じ日の中では id の大きい順に並べることを確かめる。
+     * id の順だけで並べる誤りが分かるように、日付の古い勤怠を最後に作って id を一番大きくする。
      *
      * @return void 返す値はない
      */
@@ -67,8 +66,7 @@ class AttendanceRecordControllerTest extends TestCase
     }
 
     /**
-     * user_id を送ると、勤怠の一覧がその人の勤怠だけに絞られることを確かめる。
-     * A の勤怠が2件と B の勤怠が1件あるときに、ログインしていない人が GET /api/v1/attendance-records?user_id={A の id} を開き、index() が送った user_id の人の勤怠だけに絞って、200 で data が A の2行だけかを見る。
+     * user_id を送ると、index() が勤怠の一覧をその人の勤怠だけに絞ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -90,8 +88,8 @@ class AttendanceRecordControllerTest extends TestCase
     }
 
     /**
-     * user_id に空とみなされやすい値を送っても、勤怠の一覧を絞ることを確かめる。
-     * 一般ユーザー A の勤怠が2件と一般ユーザー B の勤怠が1件あるときに、ログインしていない人が GET /api/v1/attendance-records?user_id=0 を開き、index() が filled() で 0 も送った値とみなして user_id で絞り、200 で data が空かを見る。
+     * user_id に空とみなされやすい値を送っても、index() が勤怠の一覧を絞ることを確かめる。
+     * 偽とみなされる値で絞り込みを飛ばす誤りが分かるように、送る user_id を0にする。
      *
      * @return void 返す値はない
      */
@@ -110,8 +108,7 @@ class AttendanceRecordControllerTest extends TestCase
     }
 
     /**
-     * date を送ると、勤怠の一覧がその日の勤怠だけに絞られることを確かめる。
-     * 2026-06-01 と 2026-06-02 の勤怠が1件ずつあるときに、ログインしていない人が GET /api/v1/attendance-records?date=2026-06-01 を開き、index() が送った date の日の勤怠だけに絞って、200 で data が 2026-06-01 の1行だけかを見る。
+     * date を送ると、index() が勤怠の一覧をその日の勤怠だけに絞ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -128,8 +125,8 @@ class AttendanceRecordControllerTest extends TestCase
     }
 
     /**
-     * month を送ると、勤怠の一覧がその月の初めの日から終わりの日までの勤怠だけに絞られることを確かめる。
-     * 2026-05-31、2026-06-01、2026-06-30、2026-07-01 の勤怠が1件ずつあるときに、ログインしていない人が GET /api/v1/attendance-records?month=2026-06 を開き、index() が date が送った月で始まる勤怠だけに絞って（like 'YYYY-MM-%'）、200 で data が 2026-06-01 と 2026-06-30 の2行だけかを見る。
+     * month を送ると、index() が勤怠の一覧をその月の初めの日から終わりの日までの勤怠だけに絞ることを確かめる。
+     * 月の初めと終わりの日を落とす誤りと前後の月の日を入れる誤りが分かるように、勤怠を月の境目の前後の4日に作る。
      *
      * @return void 返す値はない
      */
@@ -148,8 +145,8 @@ class AttendanceRecordControllerTest extends TestCase
     }
 
     /**
-     * date と month を両方送ると、勤怠の一覧が両方の条件に合う勤怠だけに絞られることを確かめる。
-     * 2026-06-01、2026-06-02、2026-07-01 の勤怠が1件ずつあるときに、ログインしていない人が GET /api/v1/attendance-records?date=2026-06-01&month=2026-07 を開き、index() が date と month の両方で絞って、200 で data が0行かを見る。
+     * date と month を両方送ると、index() が勤怠の一覧を両方の条件に合う勤怠だけに絞ることを確かめる。
+     * 片方の条件だけで絞る誤りが分かるように、送る date を送る month に入らない日にする。
      *
      * @return void 返す値はない
      */
@@ -167,8 +164,8 @@ class AttendanceRecordControllerTest extends TestCase
     }
 
     /**
-     * per_page を送らないと、勤怠の一覧が決まった件数ずつに区切られることを確かめる。
-     * 勤怠が21件あるときに、ログインしていない人が GET /api/v1/attendance-records を開き、index() が per_page を送らないので20件ずつに区切って（?? 20）、200 で data が20行で、meta.per_page が 20、meta.last_page が 2 かを見る。
+     * per_page を送らないと、index() が勤怠の一覧を決まった件数ずつに区切ることを確かめる。
+     * 決まった件数で区切ったことが分かるように、勤怠を区切る件数より1件多く作る。
      *
      * @return void 返す値はない
      */
@@ -185,8 +182,8 @@ class AttendanceRecordControllerTest extends TestCase
     }
 
     /**
-     * per_page と page を送ると、勤怠の一覧がその区切りで返り、前と次のページの URL に絞り込みの値が残ることを確かめる。
-     * A の 2026-06-01〜2026-06-05 の5件の勤怠があるときに、ログインしていない人が GET /api/v1/attendance-records?user_id={A の id}&per_page=2&page=2 を開き、index() が送った per_page と page で区切り前と次のページの URL に絞り込みの値を残して（withQueryString()）、200 で data が 2026-06-03 と 2026-06-02 の2行で、links.prev と links.next に user_id={A の id} があるかを見る。
+     * per_page と page を送ると、index() が勤怠の一覧をその区切りで返し、前と次のページの URL に絞り込みの値を残すことを確かめる。
+     * 前と次のページの URL が両方出るように、5件を2件ずつに区切った真ん中の2ページ目を開く。
      *
      * @return void 返す値はない
      */
@@ -206,8 +203,7 @@ class AttendanceRecordControllerTest extends TestCase
     }
 
     /**
-     * 一般ユーザーが API で自分の勤怠を作ると、働いた時間も計算されることを確かめる。
-     * 一般ユーザー A が Sanctum::actingAs() で POST /api/v1/attendance-records に date 2026-06-01、clock_in 09:00:00、clock_out 18:00:00、comment「打刻漏れのため」を送り、store() がログインしている人の勤怠を確かめた値で作り働いた時間を計算して、201 で、A の 2026-06-01 の勤怠が送った値ででき、work_minutes が 540 になり、応答の data に user と breaks があるかを見る。
+     * 一般ユーザーが API で勤怠を作ると、store() が自分の勤怠を作って働いた時間も計算することを確かめる。
      *
      * @return void 返す値はない
      */
@@ -236,8 +232,7 @@ class AttendanceRecordControllerTest extends TestCase
     }
 
     /**
-     * 一般ユーザーが API で他の人の user_id を送っても、自分の勤怠ができることを確かめる。
-     * 一般ユーザー A が Sanctum::actingAs() で POST /api/v1/attendance-records に一般ユーザー B の user_id、date 2026-06-01、clock_in 09:00:00 を送り、store() がログインしている人のリレーション（attendanceRecords()）で作って送った user_id を使わずに、A の勤怠ができ、B の勤怠ができず、201 が返るかを見る。
+     * 一般ユーザーが API で他の人の user_id を送っても、store() が自分の勤怠を作ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -259,8 +254,8 @@ class AttendanceRecordControllerTest extends TestCase
     }
 
     /**
-     * ログインしていない人が API で勤怠を開くと、持ち主、休憩、同じ日の申請と一緒に返ることを確かめる。
-     * 一般ユーザーの勤怠（2026-06-01、09:00〜18:00、休憩 12:00〜13:00）と同じ人の同じ日の申請（申請の休憩 12:30〜13:30）に加えて、同じ人の別の日（2026-06-02）の申請と別の人の同じ日の申請があるときに、ログインしていない人が GET /api/v1/attendance-records/{id} を開き、show() が勤怠を持ち主と休憩と一緒に読み同じ人の同じ日の申請を申請の休憩と一緒に applications に入れて、200 で、data に user の id と name、breaks の1行、同じ人の同じ日の申請だけの applications の1行とその中の breaks の1行があるかを見る。
+     * ログインしていない人が API で勤怠を開くと、show() が持ち主、休憩、同じ人の同じ日の申請と一緒に返すことを確かめる。
+     * 人だけや日付だけで申請を選ぶ誤りが分かるように、同じ人の別の日の申請と別の人の同じ日の申請も作る。
      *
      * @return void 返す値はない
      */
@@ -300,8 +295,7 @@ class AttendanceRecordControllerTest extends TestCase
     }
 
     /**
-     * API では、承認待ちの申請があっても勤怠を書き換えられることを確かめる。
-     * 持ち主の 2026-06-01 の勤怠（09:00〜18:00）に承認待ちの申請があるときに、持ち主が Sanctum::actingAs() で PUT /api/v1/attendance-records/{id} に date 2026-06-01、clock_in 08:30:00、clock_out 18:00:00、comment「打刻の時刻を誤ったため」を送り、update() が承認待ちの申請を見ずに勤怠を書き換えて、勤怠の clock_in が 08:30:00 に変わり、申請は承認待ちのままで、200 が返るかを見る。
+     * 承認待ちの申請がある勤怠でも、API では update() が勤怠を書き換えることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -330,8 +324,7 @@ class AttendanceRecordControllerTest extends TestCase
     }
 
     /**
-     * 勤怠の持ち主が API で自分の勤怠を書き換えられることを確かめる。
-     * 持ち主が Sanctum::actingAs() で自分の勤怠（2026-06-01、09:00〜18:00）に PUT /api/v1/attendance-records/{id} で date 2026-06-01、clock_in 08:30:00、clock_out 18:00:00 を送り、update() が authorize('update') を通して勤怠を書き換えて、200 で勤怠の clock_in が 08:30:00 に変わるかを見る。
+     * 勤怠の持ち主が API で書き換えると、update() が自分の勤怠を書き換えることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -357,8 +350,7 @@ class AttendanceRecordControllerTest extends TestCase
     }
 
     /**
-     * PUT で全部の項目を送ると、勤怠が送った値に変わり、働いた時間が計算し直されることを確かめる。
-     * 持ち主が Sanctum::actingAs() で休憩のない自分の勤怠（2026-06-01、09:00〜18:00、work_minutes 540）に PUT /api/v1/attendance-records/{id} で date 2026-06-02、clock_in 08:00:00、clock_out 17:30:00、comment「打刻の時刻を誤ったため」を送り、update() が確かめた値で勤怠を書き換え働いた時間を計算し直して、200 で、勤怠が送った値に変わり、work_minutes が 570 になり、応答の data に user と breaks があるかを見る。
+     * PUT で全部の項目を送ると、update() が勤怠を送った値に変えて働いた時間を計算し直すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -394,8 +386,7 @@ class AttendanceRecordControllerTest extends TestCase
     }
 
     /**
-     * PATCH で一部の項目だけを送ると、送らなかった項目が変わらないことを確かめる。
-     * 持ち主が Sanctum::actingAs() で自分の勤怠（2026-06-01、09:00〜18:00、comment「元の備考」）に PATCH /api/v1/attendance-records/{id} で comment「在宅勤務のため」を送り、update() が確かめた値のうち送られた項目だけを書いて（validated()）、200 で、comment が「在宅勤務のため」に変わり、date、clock_in、clock_out が変わらないかを見る。
+     * PATCH で一部の項目だけを送ると、update() が送らなかった項目を変えないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -424,8 +415,7 @@ class AttendanceRecordControllerTest extends TestCase
     }
 
     /**
-     * API で勤怠を書き換えるときに他の人の user_id を送っても、勤怠の持ち主が変わらないことを確かめる。
-     * 一般ユーザー A が Sanctum::actingAs() で自分の勤怠（2026-06-01、09:00〜18:00）に PUT /api/v1/attendance-records/{id} で B の user_id、date 2026-06-01、clock_in 08:30:00 を送り、update() が確かめた値だけで書き換えて送った user_id で持ち主を変えずに、勤怠の user_id が A の id のままで、200 が返るかを見る。
+     * API で勤怠を書き換えるときに他の人の user_id を送っても、update() が勤怠の持ち主を変えないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -452,8 +442,7 @@ class AttendanceRecordControllerTest extends TestCase
     }
 
     /**
-     * 勤怠を消した後に処理が失敗したら、同じ人と日付の申請の削除も元に戻ることを確かめる。
-     * 持ち主の 2026-06-01 の勤怠と同じ人と日付の承認待ちの申請があり、勤怠を消した直後に例外を投げる処理を足したときに、持ち主が Sanctum::actingAs() で DELETE /api/v1/attendance-records/{id} を送り、destroy() が DB::transaction() で申請と勤怠の削除をまとめて、例外が起き、申請の行と勤怠の行が残るかを見る。
+     * 勤怠を消した後に処理が失敗したら、destroy() が同じ人と日付の申請の削除も元に戻すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -478,8 +467,7 @@ class AttendanceRecordControllerTest extends TestCase
     }
 
     /**
-     * 勤怠の持ち主が API で自分の勤怠を消せることを確かめる。
-     * 持ち主が Sanctum::actingAs() で自分の勤怠（2026-06-01）に DELETE /api/v1/attendance-records/{id} を送り、destroy() が authorize('delete') を通して勤怠を消し中身のない応答を返して、204 で勤怠の行が消えるかを見る。
+     * 勤怠の持ち主が API で消すと、destroy() が自分の勤怠を消すことを確かめる。
      *
      * @return void 返す値はない
      */

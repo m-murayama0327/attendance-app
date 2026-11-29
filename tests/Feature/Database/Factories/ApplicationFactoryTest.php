@@ -13,8 +13,7 @@ class ApplicationFactoryTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * user_id と date を渡して申請を作ると、new_clock_out が 18:30:00 になることを確かめる。
-     * テストから一般ユーザーの user_id と date（2026-06-01）を渡して申請のファクトリーで申請を作り、definition() が渡した値で既定の値を置き換えて、new_clock_out が 18:30:00 で user_id と date が渡した値かを見る。
+     * user_id と date を渡して申請を作ると、definition() が渡した値で既定の値を置き換え、既定の退勤を入れることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -33,8 +32,8 @@ class ApplicationFactoryTest extends TestCase
     }
 
     /**
-     * 2026-06-15 に user_id だけを渡して申請を作ると、date が 2026-05-16〜2026-06-14 の間になり、両端の日も入ることを確かめる。
-     * テストから 2026-06-15 に時刻を固定し、乱数の種を 1 に決めて、一般ユーザーの user_id だけを申請のファクトリーの make() に渡して50行作り、definition() が今日から1〜30日前の日を入れて、date が全部 2026-05-16〜2026-06-14 の間で、一番前が 2026-05-16、一番後が 2026-06-14 かを見る。
+     * user_id だけを渡して申請を作ると、definition() が今日より前の決まった範囲の日付を入れ、範囲の両端の日も入れることを確かめる。
+     * 範囲を1日ずらす誤りが分かるように、申請を50行作り、日付の一番前と一番後も確かめる。
      *
      * @return void 返す値はない
      */

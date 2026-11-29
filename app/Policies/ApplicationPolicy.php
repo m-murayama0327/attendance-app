@@ -8,7 +8,7 @@ use App\Models\User;
 class ApplicationPolicy
 {
     /**
-     * 申請を見てよいかを返す。申請した人か管理者なら見てよい。
+     * 申請を見てよいかを返す。
      *
      * @param  User  $user  ログインしている人
      * @param  Application  $application  見ようとしている申請

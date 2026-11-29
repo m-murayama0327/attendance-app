@@ -13,8 +13,7 @@ class StampRequestTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * action が空なら、action に required の文言のエラーがあり、勤怠ができないことを確かめる。
-     * 今日の勤怠がないときに、一般ユーザーが POST /attendance で action を空にして送り、rules() が action の required で止めて、required の文言が出て、勤怠ができず、/attendance へ戻るかを見る。
+     * 打刻で action を空にして送ると、rules() が action を必須の文言で止め、勤怠を作らせないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -28,8 +27,7 @@ class StampRequestTest extends TestCase
     }
 
     /**
-     * action が delete なら、action にエラーがあり、勤怠ができないことを確かめる。
-     * 今日の勤怠がないときに、一般ユーザーが POST /attendance で action を delete にして送り、rules() が action の Rule::in() で止めて、勤怠ができず、/attendance へ戻るかを見る。
+     * 打刻で action を打刻の種類にない値にして送ると、rules() が action を止め、勤怠を作らせないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -43,8 +41,8 @@ class StampRequestTest extends TestCase
     }
 
     /**
-     * action が配列 ['clock_in'] なら、action にエラーがあり、勤怠ができないことを確かめる。
-     * 今日の勤怠がないときに、一般ユーザーが POST /attendance で action を配列 ['clock_in'] にして送り、rules() が action の Rule::in() で止めて、勤怠ができず、/attendance へ戻るかを見る。
+     * 打刻で action を配列にして送ると、rules() が action を止め、勤怠を作らせないことを確かめる。
+     * 配列の中身だけを見て通す誤りが分かるように、action を出勤の値を1つだけ入れた配列にする。
      *
      * @return void 返す値はない
      */
@@ -58,7 +56,7 @@ class StampRequestTest extends TestCase
     }
 
     /**
-     * 今日の勤怠がない一般ユーザーで、打刻の画面から action を送る。
+     * 今の日時を固定し、今日の勤怠がない一般ユーザーとして打刻の画面から action を送る。
      *
      * @param  mixed  $action  送る action の値
      * @return TestResponse 送った後の応答

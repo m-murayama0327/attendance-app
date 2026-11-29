@@ -9,7 +9,8 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureUserIsAdmin
 {
     /**
-     * 管理者の画面に入れるのを管理者だけにする。ログインしていない人は管理者のログイン画面へ移し、一般ユーザーには 403 を返す。
+     * 管理者の画面に入れるのを管理者だけにする。
+     * 一般ユーザーのログイン画面からは管理者がログインできないため、ログインしていない人を管理者のログイン画面へ移す。
      *
      * @param  Request  $request  届いたリクエスト
      * @param  Closure(Request): (Response)  $next  次の処理

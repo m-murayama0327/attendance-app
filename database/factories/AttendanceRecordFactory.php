@@ -12,7 +12,8 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 class AttendanceRecordFactory extends Factory
 {
     /**
-     * テスト用の勤怠の既定の値を返す。計算した値とフラグは入れない。
+     * テスト用の勤怠の既定の値を返す。
+     * 計算した値とフラグは時刻と休憩から recalculate() で決まるため、既定の値には入れない。
      *
      * @return array<string, mixed> カラムの名前と既定の値の組
      */

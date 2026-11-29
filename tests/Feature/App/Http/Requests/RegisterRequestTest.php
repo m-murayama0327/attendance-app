@@ -12,8 +12,7 @@ class RegisterRequestTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 送る email と同じ email のユーザーがあるなら、email に「このメールアドレスは既に登録されています」が出ることを確かめる。
-     * yamada@example.com のユーザーがあるときに、ログインしていない人が POST /register で同じ email を送り、rules() が email の unique:users で止めて、「このメールアドレスは既に登録されています」が出て、ユーザーが増えないかを見る。
+     * 送る email のユーザーがすでにあるなら、rules() が email の unique で止め、重なりのエラーを出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -28,8 +27,8 @@ class RegisterRequestTest extends TestCase
     }
 
     /**
-     * admin_status に 1 を足して送っても、admin_status が false のユーザーができることを確かめる。
-     * ログインしていない人が POST /register で admin_status=1 を足して送り、rules() が admin_status を確かめた値に入れずに、/attendance に移り、email が yamada@example.com で admin_status が false のユーザーが1行できるかを見る。
+     * admin_status を足して送っても、rules() が admin_status を確かめた値に入れず、管理者でないユーザーができることを確かめる。
+     * 管理者として登録できてしまう誤りが分かるように、admin_status を真の値の 1 にする。
      *
      * @return void 返す値はない
      */
@@ -38,16 +37,16 @@ class RegisterRequestTest extends TestCase
         $response = $this->postRegister(['admin_status' => 1]);
 
         $response->assertRedirect('/attendance');
-        $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseHas('users', [
             'email' => 'yamada@example.com',
             'admin_status' => false,
         ]);
+        $this->assertDatabaseCount('users', 1);
     }
 
     /**
-     * name が255文字なら、エラーにならず、ユーザーが1行できることを確かめる。
-     * ログインしていない人が POST /register で name を255文字にして送り、rules() が name の max:255 で通して、ユーザーが1行でき、/attendance に移るかを見る。
+     * name が上限の文字数なら、rules() が name の max で止めずにユーザーを作らせることを確かめる。
+     * 上限の境目の誤りが分かるように、name を上限ちょうどの255文字にする。
      *
      * @return void 返す値はない
      */
@@ -55,14 +54,14 @@ class RegisterRequestTest extends TestCase
     {
         $response = $this->postRegister(['name' => str_repeat('あ', 255)]);
 
-        $response->assertSessionHasNoErrors();
         $response->assertRedirect('/attendance');
+        $response->assertSessionHasNoErrors();
         $this->assertDatabaseCount('users', 1);
     }
 
     /**
-     * password と password_confirmation が8文字（abcdefgh）なら、エラーにならず、ユーザーが1行できることを確かめる。
-     * ログインしていない人が POST /register で password と password_confirmation を8文字にして送り、rules() が password の min:8 で通して、ユーザーが1行でき、/attendance に移るかを見る。
+     * password が下限の文字数なら、rules() が password の min で止めずにユーザーを作らせることを確かめる。
+     * 下限の境目の誤りが分かるように、password と password_confirmation を下限ちょうどの8文字にする。
      *
      * @return void 返す値はない
      */
@@ -70,14 +69,15 @@ class RegisterRequestTest extends TestCase
     {
         $response = $this->postRegister(['password' => 'abcdefgh', 'password_confirmation' => 'abcdefgh']);
 
-        $response->assertSessionHasNoErrors();
         $response->assertRedirect('/attendance');
+        $response->assertSessionHasNoErrors();
         $this->assertDatabaseCount('users', 1);
     }
 
     /**
-     * email が @ の前を伸ばした255文字なら、エラーにならず、ユーザーが1行できることを確かめる。
-     * ログインしていない人が POST /register で email を255文字にして送り、rules() が email の max:255 で通して、ユーザーが1行でき、/attendance に移るかを見る。
+     * email が上限の文字数なら、rules() が email の max で止めずにユーザーを作らせることを確かめる。
+     * 上限の境目の誤りが分かるように、email を上限ちょうどの255文字にする。
+     * メール形式のエラーにならないように、email を @ の前を伸ばして長くする。
      *
      * @return void 返す値はない
      */
@@ -85,14 +85,13 @@ class RegisterRequestTest extends TestCase
     {
         $response = $this->postRegister(['email' => str_repeat('a', 243).'@example.com']);
 
-        $response->assertSessionHasNoErrors();
         $response->assertRedirect('/attendance');
+        $response->assertSessionHasNoErrors();
         $this->assertDatabaseCount('users', 1);
     }
 
     /**
-     * name が空なら、name に「お名前を入力してください」が出ることを確かめる。
-     * ログインしていない人が POST /register で name を空にして送り、rules() が name の required で止めて、「お名前を入力してください」が出て、ユーザーができないかを見る。
+     * name が空なら、rules() が name の required で止め、必須のエラーを出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -105,8 +104,8 @@ class RegisterRequestTest extends TestCase
     }
 
     /**
-     * name が256文字なら、name に「お名前は255文字以内で入力してください」が出ることを確かめる。
-     * ログインしていない人が POST /register で name を256文字にして送り、rules() が name の max:255 で止めて、「お名前は255文字以内で入力してください」が出て、ユーザーができないかを見る。
+     * name が上限の文字数を超えるなら、rules() が name の max で止め、文字数のエラーを出すことを確かめる。
+     * 上限の境目の誤りが分かるように、name を上限より1文字多い256文字にする。
      *
      * @return void 返す値はない
      */
@@ -119,8 +118,7 @@ class RegisterRequestTest extends TestCase
     }
 
     /**
-     * name が配列 ['山田太郎'] なら、name に「お名前は文字で入力してください」が出ることを確かめる。
-     * ログインしていない人が POST /register で name を配列 ['山田太郎'] にして送り、rules() が name の string で止めて、「お名前は文字で入力してください」が出て、ユーザーができないかを見る。
+     * name が配列なら、rules() が name の string で止め、文字のエラーを出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -133,8 +131,7 @@ class RegisterRequestTest extends TestCase
     }
 
     /**
-     * email が空なら、email に「メールアドレスを入力してください」が出ることを確かめる。
-     * ログインしていない人が POST /register で email を空にして送り、rules() が email の required で止めて、「メールアドレスを入力してください」が出て、ユーザーができないかを見る。
+     * email が空なら、rules() が email の required で止め、必須のエラーを出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -147,8 +144,7 @@ class RegisterRequestTest extends TestCase
     }
 
     /**
-     * email が abc なら、email に「メールアドレスはメール形式で入力してください」が出ることを確かめる。
-     * ログインしていない人が POST /register で email を abc にして送り、rules() が email の email で止めて、「メールアドレスはメール形式で入力してください」が出て、ユーザーができないかを見る。
+     * email がメール形式でないなら、rules() が email の email で止め、形式のエラーを出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -161,8 +157,9 @@ class RegisterRequestTest extends TestCase
     }
 
     /**
-     * email が @ の前を伸ばした256文字なら、email に「メールアドレスは255文字以内で入力してください」が出ることを確かめる。
-     * ログインしていない人が POST /register で email を256文字にして送り、rules() が email の max:255 で止めて、「メールアドレスは255文字以内で入力してください」が出て、ユーザーができないかを見る。
+     * email が上限の文字数を超えるなら、rules() が email の max で止め、文字数のエラーを出すことを確かめる。
+     * 上限の境目の誤りが分かるように、email を上限より1文字多い256文字にする。
+     * メール形式のエラーと分けて文字数のエラーだけが出るように、email を @ の前を伸ばして長くする。
      *
      * @return void 返す値はない
      */
@@ -175,8 +172,7 @@ class RegisterRequestTest extends TestCase
     }
 
     /**
-     * password が空なら、password に「パスワードを入力してください」が出ることを確かめる。
-     * ログインしていない人が POST /register で password を空にして送り、rules() が password の required で止めて、「パスワードを入力してください」が出て、ユーザーができないかを見る。
+     * password が空なら、rules() が password の required で止め、必須のエラーを出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -189,8 +185,8 @@ class RegisterRequestTest extends TestCase
     }
 
     /**
-     * password と password_confirmation が7文字（abcdefg）なら、password に「パスワードは8文字以上で入力してください」が出ることを確かめる。
-     * ログインしていない人が POST /register で password と password_confirmation を7文字にして送り、rules() が password の min:8 で止めて、「パスワードは8文字以上で入力してください」が出て、ユーザーができないかを見る。
+     * password が下限の文字数より短いなら、rules() が password の min で止め、文字数のエラーを出すことを確かめる。
+     * 下限の境目の誤りが分かるように、password と password_confirmation を下限より1文字少ない7文字にする。
      *
      * @return void 返す値はない
      */
@@ -203,8 +199,7 @@ class RegisterRequestTest extends TestCase
     }
 
     /**
-     * password が配列 ['password'] なら、password に「パスワードは文字で入力してください」が出ることを確かめる。
-     * ログインしていない人が POST /register で password を配列 ['password'] にして送り、rules() が password の string で止めて、「パスワードは文字で入力してください」が出て、ユーザーができないかを見る。
+     * password が配列なら、rules() が password の string で止め、文字のエラーを出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -217,8 +212,7 @@ class RegisterRequestTest extends TestCase
     }
 
     /**
-     * password_confirmation を送らないなら、password_confirmation に「パスワードと一致しません」が出ることを確かめる。
-     * ログインしていない人が POST /register に password_confirmation を除いて送り、rules() が password_confirmation の required で止めて、「パスワードと一致しません」が出て、ユーザーができないかを見る。
+     * password_confirmation を送らないなら、rules() が password_confirmation の required で止め、一致しないエラーを出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -235,8 +229,8 @@ class RegisterRequestTest extends TestCase
     }
 
     /**
-     * password_confirmation が password1 なら、password_confirmation に「パスワードと一致しません」が出ることを確かめる。
-     * ログインしていない人が POST /register で password_confirmation を password1 にして送り、rules() が password_confirmation の same:password で止めて、「パスワードと一致しません」が出て、ユーザーができないかを見る。
+     * password_confirmation が password と違うなら、rules() が password_confirmation の same で止め、一致しないエラーを出すことを確かめる。
+     * 1文字の違いでも止まるかが分かるように、password_confirmation を password の後ろに1文字足した値にする。
      *
      * @return void 返す値はない
      */
@@ -249,7 +243,8 @@ class RegisterRequestTest extends TestCase
     }
 
     /**
-     * ログインしていない人として、会員登録の画面から登録の値を送る。条件に書いていない項目は、正しい値を送る。
+     * ログインしていない人として、会員登録の画面から登録の値を送る。
+     * 各テストが確かめる項目のほかでエラーにならないように、変えない項目には正しい値を送る。
      *
      * @param  array<string, mixed>  $overrides  正しい値から変える項目と値
      * @return TestResponse 送った後の応答

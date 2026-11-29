@@ -10,7 +10,7 @@ abstract class TestCase extends BaseTestCase
 
     /**
      * テストごとに、画面の @vite を何もしないものに変える。
-     * npm run dev を止めると public/hot も public/build もなく、@vite のある画面が描けないため。
+     * npm run dev を止めると public/hot も public/build もなく @vite のある画面を描けないため、テストでは @vite が読むファイルを使わずに画面を描く。
      *
      * @return void 返す値はない
      */

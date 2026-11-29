@@ -12,7 +12,8 @@ class AttendanceRecordPolicyTest extends TestCase
 {
     use RefreshDatabase;
 
-    // 3つのテストが勤怠詳細から送る値。休憩のない勤怠（09:00〜18:00）に休憩1行を足すので、備考は「休憩の打刻漏れのため」にする。
+    // 3つのテストが勤怠詳細から送る値
+    // どんな場面の直しかを読む人が取り違えないように、休憩のない勤怠に休憩1行を足す値の備考を「休憩の打刻漏れのため」にする。
     private const DETAIL_VALUES = [
         'new_clock_in' => '09:00',
         'new_clock_out' => '18:00',
@@ -21,7 +22,9 @@ class AttendanceRecordPolicyTest extends TestCase
         'comment' => '休憩の打刻漏れのため',
     ];
 
-    // 2つのテストが公開API の更新で送る値。09:00:00〜18:00:00 の勤怠の出勤を 09:30:00 に直す。時刻を変える直しなので、備考は判断事項一覧の No 301 の「打刻の時刻を誤ったため」にする。
+    // 2つのテストが公開API の更新で送る値
+    // 書き換わったら分かるように、出勤を勤怠の出勤と違う時刻にする。
+    // どんな場面の直しかを読む人が取り違えないように、時刻を変える値の備考を「打刻の時刻を誤ったため」にする。
     private const API_VALUES = [
         'date' => '2026-06-01',
         'clock_in' => '09:30:00',
@@ -30,8 +33,7 @@ class AttendanceRecordPolicyTest extends TestCase
     ];
 
     /**
-     * 操作する人が管理者なら、一般ユーザーの勤怠に備考と休憩を直接書くことを確かめる。
-     * 管理者が一般ユーザーの休憩のない勤怠に POST /attendance/{id} で休憩1行と備考を送り、before() が管理者に許して、勤怠に備考と休憩が入り、申請ができずに /attendance/{id} に移るかを見る。
+     * 管理者が一般ユーザーの勤怠を直すと、before() が許し、申請を作らずに勤怠に備考と休憩を書くことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -57,8 +59,7 @@ class AttendanceRecordPolicyTest extends TestCase
     }
 
     /**
-     * 管理者は、公開API で一般ユーザーの勤怠を消せることを確かめる。
-     * 管理者が Sanctum::actingAs() で一般ユーザーの勤怠（2026-06-01、09:00:00〜18:00:00）を DELETE /api/v1/attendance-records/{id} で消し、before() が管理者なら delete() を調べずに許して、勤怠が消え、204 になるかを見る。
+     * 管理者が公開API で一般ユーザーの勤怠を消すと、before() が delete() を調べずに許して勤怠が消えることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -76,8 +77,7 @@ class AttendanceRecordPolicyTest extends TestCase
     }
 
     /**
-     * 開く人が勤怠の持ち主なら、200 で user.user-detail の画面を出すことを確かめる。
-     * 一般ユーザーが自分の勤怠（2026-06-01、09:00〜18:00）を GET /attendance/{id} で開き、view() が持ち主に見ることを許して、200 で user.user-detail を出すかを見る。
+     * 勤怠の持ち主が勤怠詳細画面を開くと、view() が許して画面を出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -93,8 +93,7 @@ class AttendanceRecordPolicyTest extends TestCase
     }
 
     /**
-     * 開く人が他の一般ユーザーなら、403 になることを確かめる。
-     * 一般ユーザーが他の人の勤怠（2026-06-01、09:00〜18:00）を GET /attendance/{id} で開き、view() が持ち主でない一般ユーザーに見ることを許さず、403 になるかを見る。
+     * 他の一般ユーザーが勤怠詳細画面を開くと、view() が許さずに止めることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -110,8 +109,7 @@ class AttendanceRecordPolicyTest extends TestCase
     }
 
     /**
-     * 送る人が勤怠の持ち主なら、申請が1行でき、/attendance/{id} へ戻ることを確かめる。
-     * 一般ユーザーが自分の休憩のない勤怠に POST /attendance/{id} で休憩1行と備考を送り、update() が持ち主に許して、2026-06-01 の申請が1行でき、/attendance/{id} へ戻るかを見る。
+     * 勤怠の持ち主が勤怠詳細から直しを送ると、update() が許して申請ができることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -132,8 +130,7 @@ class AttendanceRecordPolicyTest extends TestCase
     }
 
     /**
-     * 送る人が他の一般ユーザーなら、403 になり、申請ができないことを確かめる。
-     * 一般ユーザーが他の人の休憩のない勤怠に POST /attendance/{id} で休憩1行と備考を送り、update() が持ち主でない一般ユーザーに許さず、403 になり、申請ができないかを見る。
+     * 他の一般ユーザーが勤怠詳細から直しを送ると、update() が許さずに止め、申請ができないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -150,8 +147,7 @@ class AttendanceRecordPolicyTest extends TestCase
     }
 
     /**
-     * 勤怠の持ち主は、公開API で自分の勤怠を更新できることを確かめる。
-     * 一般ユーザーが Sanctum::actingAs() で自分の勤怠（2026-06-01、09:00:00〜18:00:00）に PUT /api/v1/attendance-records/{id} で date 2026-06-01、clock_in 09:30:00、clock_out 18:00:00、comment「打刻の時刻を誤ったため」を送り、update() が持ち主に許して、勤怠の clock_in が 09:30:00、comment が「打刻の時刻を誤ったため」に変わり、200 になるかを見る。
+     * 勤怠の持ち主が公開API で勤怠を更新すると、update() が許して勤怠が書き換わることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -172,8 +168,7 @@ class AttendanceRecordPolicyTest extends TestCase
     }
 
     /**
-     * 一般ユーザーは、公開API で他の人の勤怠を更新できないことを確かめる。
-     * 一般ユーザーが Sanctum::actingAs() で他の人の勤怠（2026-06-01、09:00:00〜18:00:00）に PUT /api/v1/attendance-records/{id} で date 2026-06-01、clock_in 09:30:00、clock_out 18:00:00、comment「打刻の時刻を誤ったため」を送り、update() が持ち主でない一般ユーザーに許さず、403 で、勤怠の clock_in が 09:00:00、comment が空のままで、応答が {"error": "この操作を実行する権限がありません。"} かを見る。
+     * 他の一般ユーザーが公開API で勤怠を更新すると、update() が許さずに権限がないという文言を返し、勤怠が変わらないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -187,17 +182,16 @@ class AttendanceRecordPolicyTest extends TestCase
         $response = $this->putJson('/api/v1/attendance-records/'.$attendanceRecord->id, self::API_VALUES);
 
         $response->assertForbidden();
+        $response->assertExactJson(['error' => 'この操作を実行する権限がありません。']);
         $this->assertDatabaseHas('attendance_records', [
             'id' => $attendanceRecord->id,
             'clock_in' => '09:00:00',
             'comment' => null,
         ]);
-        $response->assertExactJson(['error' => 'この操作を実行する権限がありません。']);
     }
 
     /**
-     * 勤怠の持ち主は、公開API で自分の勤怠を消せることを確かめる。
-     * 一般ユーザーが Sanctum::actingAs() で自分の勤怠（2026-06-01、09:00:00〜18:00:00）を DELETE /api/v1/attendance-records/{id} で消し、delete() が持ち主に許して、勤怠が消え、204 になるかを見る。
+     * 勤怠の持ち主が公開API で勤怠を消すと、delete() が許して勤怠が消えることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -214,8 +208,7 @@ class AttendanceRecordPolicyTest extends TestCase
     }
 
     /**
-     * 一般ユーザーは、公開API で他の人の勤怠を消せないことを確かめる。
-     * 一般ユーザーが Sanctum::actingAs() で他の人の勤怠（2026-06-01、09:00:00〜18:00:00）を DELETE /api/v1/attendance-records/{id} で消し、delete() が持ち主でない一般ユーザーに許さず、403 で、勤怠が消えずに残り、応答が {"error": "この操作を実行する権限がありません。"} かを見る。
+     * 他の一般ユーザーが公開API で勤怠を消すと、delete() が許さずに権限がないという文言を返し、勤怠が残ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -229,12 +222,12 @@ class AttendanceRecordPolicyTest extends TestCase
         $response = $this->deleteJson('/api/v1/attendance-records/'.$attendanceRecord->id);
 
         $response->assertForbidden();
-        $this->assertModelExists($attendanceRecord);
         $response->assertExactJson(['error' => 'この操作を実行する権限がありません。']);
+        $this->assertModelExists($attendanceRecord);
     }
 
     /**
-     * その人の 2026-06-01 の休憩のない勤怠（09:00〜18:00）を作る。
+     * 渡した一般ユーザーの 2026-06-01 の休憩のない勤怠（09:00〜18:00）を作る。
      *
      * @param  User  $user  勤怠の持ち主の一般ユーザー
      * @return AttendanceRecord 作った勤怠

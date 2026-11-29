@@ -10,7 +10,8 @@ use Illuminate\Validation\Rules\In;
 class StampRequest extends FormRequest
 {
     /**
-     * 打刻を送れる人は、ルートのミドルウェアで一般ユーザーに絞っているので、ここではだれでも送れるようにする。
+     * true を返す。
+     * 打刻を送れる人はルートのミドルウェアで一般ユーザーに絞っているため、ここでは送った人を確かめずに true を返す。
      *
      * @return bool 常に true
      */

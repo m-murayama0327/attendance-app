@@ -13,8 +13,7 @@ class ApiTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * ログインしていない人も公開API の勤怠の一覧を読めることを確かめる。
-     * ログインしていない人が GET /api/v1/attendance-records を送り、ルートの行が auth:sanctum を付けずにログインしていない人も通して、200 で data が返るかを見る。
+     * ログインしていない人が公開API の勤怠の一覧を開くと、api.php のルートの行が auth:sanctum を付けずに通すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -27,8 +26,7 @@ class ApiTest extends TestCase
     }
 
     /**
-     * 開いた番号の勤怠がないときは、公開API の勤怠の詳細が見つからない応答を返すことを確かめる。
-     * 番号 99999 の勤怠がないときに、ログインしていない人が GET /api/v1/attendance-records/99999 を送り、ルートの行がルートモデルバインディングで勤怠を探して、404 を返すかを見る。
+     * 公開API の勤怠の詳細で勤怠がないと、api.php のルートの行がルートモデルバインディングで見つからないと返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -40,8 +38,7 @@ class ApiTest extends TestCase
     }
 
     /**
-     * ログインしていない人も公開API の勤怠の詳細を読めることを確かめる。
-     * 一般ユーザーの 2026-06-01 の勤怠があるときに、ログインしていない人が GET /api/v1/attendance-records/{id} を送り、ルートの行が auth:sanctum を付けずにログインしていない人も通して、200 でその勤怠の data が返るかを見る。
+     * ログインしていない人が公開API の勤怠の詳細を開くと、api.php のルートの行が auth:sanctum を付けずに通すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -57,8 +54,8 @@ class ApiTest extends TestCase
     }
 
     /**
-     * ログインしていない人は、公開API の勤怠の登録で勤怠を作れないことを確かめる。
-     * ログインしていない人が Accept なしで POST /api/v1/attendance-records に date 2026-06-01 と clock_in 09:00:00 を送り、ルートの行がグループに付けた auth:sanctum でログインしていない人を止めて、勤怠ができず、401 で応答が {"message": "Unauthenticated."} かを見る。
+     * ログインしていない人が公開API の勤怠の登録を送ると、api.php のルートの行が auth:sanctum で止め、勤怠ができないことを確かめる。
+     * ログインしていない人が Accept なしで送っても JSON で返ると分かるように、Accept を付けずに送る。
      *
      * @return void 返す値はない
      */
@@ -72,8 +69,7 @@ class ApiTest extends TestCase
     }
 
     /**
-     * 送った番号の勤怠がないときは、公開API の PUT の勤怠の更新が見つからない応答を返すことを確かめる。
-     * 番号 99999 の勤怠がないときに、一般ユーザーが Sanctum::actingAs() で PUT /api/v1/attendance-records/99999 に date 2026-06-01 と clock_in 09:00:00 を送り、ルートの行がルートモデルバインディングで勤怠を探して、404 を返すかを見る。
+     * 公開API の PUT の勤怠の更新で勤怠がないと、api.php のルートの行がルートモデルバインディングで見つからないと返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -88,8 +84,9 @@ class ApiTest extends TestCase
     }
 
     /**
-     * ログインしていない人は、公開API の PUT の勤怠の更新で勤怠を変えられないことを確かめる。
-     * 一般ユーザーの勤怠（2026-06-01、09:00〜18:00）があるときに、ログインしていない人が Accept なしで PUT /api/v1/attendance-records/{id} に date 2026-06-01 と clock_in 08:30:00 を送り、ルートの行がグループに付けた auth:sanctum でログインしていない人を止めて、勤怠が変わらず、401 で応答が {"message": "Unauthenticated."} かを見る。
+     * ログインしていない人が公開API の PUT の勤怠の更新を送ると、api.php のルートの行が auth:sanctum で止め、勤怠が変わらないことを確かめる。
+     * 書き換わったら分かるように、送る出勤を勤怠の出勤と違う時刻にする。
+     * ログインしていない人が Accept なしで送っても JSON で返ると分かるように、Accept を付けずに送る。
      *
      * @return void 返す値はない
      */
@@ -106,8 +103,7 @@ class ApiTest extends TestCase
     }
 
     /**
-     * 送った番号の勤怠がないときは、公開API の PATCH の勤怠の更新が見つからない応答を返すことを確かめる。
-     * 番号 99999 の勤怠がないときに、一般ユーザーが Sanctum::actingAs() で PATCH /api/v1/attendance-records/99999 に comment「在宅勤務のため」を送り、ルートの行がルートモデルバインディングで勤怠を探して、404 を返すかを見る。
+     * 公開API の PATCH の勤怠の更新で勤怠がないと、api.php のルートの行がルートモデルバインディングで見つからないと返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -122,8 +118,9 @@ class ApiTest extends TestCase
     }
 
     /**
-     * ログインしていない人は、公開API の PATCH の勤怠の更新で勤怠を変えられないことを確かめる。
-     * 一般ユーザーの勤怠（2026-06-01、comment「元の備考」）があるときに、ログインしていない人が Accept なしで PATCH /api/v1/attendance-records/{id} に comment「在宅勤務のため」を送り、ルートの行がグループに付けた auth:sanctum でログインしていない人を止めて、勤怠が変わらず、401 で応答が {"message": "Unauthenticated."} かを見る。
+     * ログインしていない人が公開API の PATCH の勤怠の更新を送ると、api.php のルートの行が auth:sanctum で止め、勤怠が変わらないことを確かめる。
+     * 書き換わったら分かるように、送る備考を勤怠の備考と違う文字にする。
+     * ログインしていない人が Accept なしで送っても JSON で返ると分かるように、Accept を付けずに送る。
      *
      * @return void 返す値はない
      */
@@ -140,8 +137,7 @@ class ApiTest extends TestCase
     }
 
     /**
-     * 送った番号の勤怠がないときは、公開API の勤怠の削除が見つからない応答を返すことを確かめる。
-     * 番号 99999 の勤怠がないときに、一般ユーザーが Sanctum::actingAs() で DELETE /api/v1/attendance-records/99999 を送り、ルートの行がルートモデルバインディングで勤怠を探して、404 を返すかを見る。
+     * 公開API の勤怠の削除で勤怠がないと、api.php のルートの行がルートモデルバインディングで見つからないと返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -156,8 +152,8 @@ class ApiTest extends TestCase
     }
 
     /**
-     * ログインしていない人は、公開API の勤怠の削除で勤怠を消せないことを確かめる。
-     * 一般ユーザーの 2026-06-01 の勤怠があるときに、ログインしていない人が Accept なしで DELETE /api/v1/attendance-records/{id} を送り、ルートの行がグループに付けた auth:sanctum でログインしていない人を止めて、勤怠の行が残り、401 で応答が {"message": "Unauthenticated."} かを見る。
+     * ログインしていない人が公開API の勤怠の削除を送ると、api.php のルートの行が auth:sanctum で止め、勤怠の行が残ることを確かめる。
+     * ログインしていない人が Accept なしで送っても JSON で返ると分かるように、Accept を付けずに送る。
      *
      * @return void 返す値はない
      */

@@ -13,8 +13,8 @@ class FortifyServiceProviderTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 同じ IP から誤ったパスワードで4回送った後の5回目は /login へ戻り、6回目は 429 になることを確かめる。
-     * 一般ユーザーと管理者がいるときに、test@example.com と wrongpass で POST /login を同じ IP から6回送り、boot() の login の回数の制限が数えて、5回目が /login へ戻り、6回目が 429 かを見る。
+     * 同じ IP から誤ったパスワードで送り続けると、boot() の login の回数の制限が5回目まで通して6回目で止めることを確かめる。
+     * 回数の制限が1分に5回までのため、誤ったパスワードの送りを6回送る。
      *
      * @return void 返す値はない
      */
@@ -34,8 +34,8 @@ class FortifyServiceProviderTest extends TestCase
     }
 
     /**
-     * POST /login に3回、POST /admin/login に2回送った後なら、6回目の POST /admin/login が 429 になることを確かめる。
-     * 一般ユーザーと管理者がいるときに、admin@example.com と wrongpass で同じ IP から2つのログインに5回送り、boot() の login の回数の制限が合わせて数えて、6回目が 429 かを見る。
+     * 一般ユーザーのログインと管理者のログインに送り続けると、boot() の login の回数の制限が2つを合わせて数えて止めることを確かめる。
+     * 2つのログインの回数を合わせて数えると分かるように、5回の送りを一般ユーザーのログインと管理者のログインに分ける。
      *
      * @return void 返す値はない
      */
@@ -57,8 +57,7 @@ class FortifyServiceProviderTest extends TestCase
     }
 
     /**
-     * 一般ユーザー（test@example.com）が /login に送ると、そのユーザーでログインした状態になることを確かめる。
-     * 一般ユーザーと管理者がいるときに、POST /login に test@example.com と password を送り、boot() の照合がそのユーザーを返して、ログインした状態で /attendance に移るかを見る。
+     * 一般ユーザーが一般ユーザーのログインに送ると、boot() の照合がその一般ユーザーを返してログインした状態にすることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -68,13 +67,12 @@ class FortifyServiceProviderTest extends TestCase
 
         $response = $this->from('/login')->post('/login', ['email' => 'test@example.com', 'password' => 'password']);
 
-        $this->assertAuthenticatedAs(User::where('email', 'test@example.com')->sole());
         $response->assertRedirect('/attendance');
+        $this->assertAuthenticatedAs(User::where('email', 'test@example.com')->sole());
     }
 
     /**
-     * 管理者（admin@example.com）が /admin/login に送ると、その管理者でログインした状態になることを確かめる。
-     * 一般ユーザーと管理者がいるときに、POST /admin/login に admin@example.com と password を送り、boot() の照合がその管理者を返して、ログインした状態で /admin/attendance/list に移るかを見る。
+     * 管理者が管理者のログインに送ると、boot() の照合がその管理者を返してログインした状態にすることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -84,13 +82,12 @@ class FortifyServiceProviderTest extends TestCase
 
         $response = $this->from('/admin/login')->post('/admin/login', ['email' => 'admin@example.com', 'password' => 'password']);
 
-        $this->assertAuthenticatedAs(User::where('email', 'admin@example.com')->sole());
         $response->assertRedirect('/admin/attendance/list');
+        $this->assertAuthenticatedAs(User::where('email', 'admin@example.com')->sole());
     }
 
     /**
-     * 一般ユーザー（test@example.com）が /admin/login に送ると、email に「ログイン情報が登録されていません」が出ることを確かめる。
-     * 一般ユーザーと管理者がいるときに、POST /admin/login に test@example.com と password を送り、boot() の照合が null を返して、email にエラーが出て、ログインしていないかを見る。
+     * 一般ユーザーが管理者のログインに送ると、boot() の照合がだれも返さずにログイン情報のエラーを出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -105,8 +102,7 @@ class FortifyServiceProviderTest extends TestCase
     }
 
     /**
-     * 管理者（admin@example.com）が /login に送ると、email に「ログイン情報が登録されていません」が出ることを確かめる。
-     * 一般ユーザーと管理者がいるときに、POST /login に admin@example.com と password を送り、boot() の照合が null を返して、email にエラーが出て、ログインしていないかを見る。
+     * 管理者が一般ユーザーのログインに送ると、boot() の照合がだれも返さずにログイン情報のエラーを出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -121,8 +117,7 @@ class FortifyServiceProviderTest extends TestCase
     }
 
     /**
-     * /register を開くと、入力4項目と /login へのリンクが出ることを確かめる。
-     * ログインしていない人が GET /register を開き、boot() が会員登録の画面を決めて、200 で user.register の入力4項目と /login へのリンクが出るかを見る。
+     * 会員登録の画面を開くと、boot() が決めた画面に入力4項目とログインの画面へのリンクが出ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -131,17 +126,16 @@ class FortifyServiceProviderTest extends TestCase
         $response = $this->get('/register');
 
         $response->assertOk();
-        $response->assertViewIs('user.register');
         $response->assertSee('name="name"', false);
         $response->assertSee('name="email"', false);
         $response->assertSee('name="password"', false);
         $response->assertSee('name="password_confirmation"', false);
         $response->assertSee('href="/login"', false);
+        $response->assertViewIs('user.register');
     }
 
     /**
-     * /login を開くと、入力2項目と /register へのリンクが出ることを確かめる。
-     * ログインしていない人が GET /login を開き、boot() がログインの画面を決めて、200 で user.user-login の入力2項目と /register へのリンクが出るかを見る。
+     * 一般ユーザーのログインの画面を開くと、boot() が決めた画面に入力2項目と会員登録の画面へのリンクが出ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -150,15 +144,14 @@ class FortifyServiceProviderTest extends TestCase
         $response = $this->get('/login');
 
         $response->assertOk();
-        $response->assertViewIs('user.user-login');
         $response->assertSee('name="email"', false);
         $response->assertSee('name="password"', false);
         $response->assertSee('href="/register"', false);
+        $response->assertViewIs('user.user-login');
     }
 
     /**
-     * /admin/login を開くと、入力2項目と送り先が /admin/login のフォームが出ることを確かめる。
-     * ログインしていない人が GET /admin/login を開き、boot() がログインの画面を決めて、200 で admin.admin-login の入力2項目と送り先が /admin/login のフォームが出るかを見る。
+     * 管理者のログインの画面を開くと、boot() が決めた画面に入力2項目と管理者のログインに送るフォームが出ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -167,15 +160,14 @@ class FortifyServiceProviderTest extends TestCase
         $response = $this->get('/admin/login');
 
         $response->assertOk();
-        $response->assertViewIs('admin.admin-login');
         $response->assertSee('action="/admin/login"', false);
         $response->assertSee('name="email"', false);
         $response->assertSee('name="password"', false);
+        $response->assertViewIs('admin.admin-login');
     }
 
     /**
-     * メール認証誘導画面では、リンクの送り先がメール認証サイトになることを確かめる。
-     * 未認証の一般ユーザーが GET /email/verify を開き、boot() の verifyEmailView() がメール認証誘導画面に auth.verify-email を出して、「認証はこちらから」のリンクの送り先が http://localhost:8025 で、200 で auth.verify-email を出し、再送のフォームの送り先が /email/verification-notification かを見る。
+     * 未認証の一般ユーザーがメール認証誘導画面を開くと、boot() の verifyEmailView() が決めた画面にメール認証サイトへのリンクと再送のフォームが出ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -192,8 +184,7 @@ class FortifyServiceProviderTest extends TestCase
     }
 
     /**
-     * メールが wrong@example.com なら、email に「ログイン情報が登録されていません」が出ることを確かめる。
-     * 一般ユーザーと管理者がいるときに、POST /login に wrong@example.com と password を送り、boot() の照合が null を返して、email にエラーが出て、ログインしていないかを見る。
+     * 登録していないメールアドレスで一般ユーザーのログインに送ると、boot() の照合がだれも返さずにログイン情報のエラーを出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -208,8 +199,7 @@ class FortifyServiceProviderTest extends TestCase
     }
 
     /**
-     * メールが wrong@example.com で送る先が /admin/login なら、email に「ログイン情報が登録されていません」が出ることを確かめる。
-     * 一般ユーザーと管理者がいるときに、POST /admin/login に wrong@example.com と password を送り、boot() の照合が null を返して、email にエラーが出て、ログインしていないかを見る。
+     * 登録していないメールアドレスで管理者のログインに送ると、boot() の照合がだれも返さずにログイン情報のエラーを出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -224,8 +214,8 @@ class FortifyServiceProviderTest extends TestCase
     }
 
     /**
-     * メールが配列 ['test@example.com'] なら、/login へ戻り、email に「メールアドレスはメール形式で入力してください」が出ることを確かめる。
-     * 一般ユーザーと管理者がいるときに、POST /login に配列のメールと password を送り、boot() の login の回数の制限が文字列でないメールを空にして、/login へ戻り、ログインしていないかを見る。
+     * メールアドレスを配列にして一般ユーザーのログインに送ると、boot() の login の回数の制限が止まらずに入力の確かめへ進め、メール形式のエラーを出すことを確かめる。
+     * 配列を Str::lower() に渡すと止まるため、送るメールアドレスを配列にする。
      *
      * @return void 返す値はない
      */
@@ -241,8 +231,7 @@ class FortifyServiceProviderTest extends TestCase
     }
 
     /**
-     * パスワードが wrongpass なら、email に「ログイン情報が登録されていません」が出ることを確かめる。
-     * 一般ユーザーと管理者がいるときに、POST /login に test@example.com と wrongpass を送り、boot() の照合が null を返して、email にエラーが出て、ログインしていないかを見る。
+     * 誤ったパスワードで一般ユーザーのログインに送ると、boot() の照合がだれも返さずにログイン情報のエラーを出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -257,7 +246,8 @@ class FortifyServiceProviderTest extends TestCase
     }
 
     /**
-     * ログインの行で使う、一般ユーザー（test@example.com）と管理者（admin@example.com）をパスワード password で登録する。
+     * ログインのテストで使う一般ユーザーと管理者を1人ずつ作る。
+     * 一般ユーザーと管理者を取り違えずに照合すると分かるように、どのテストでも一般ユーザーと管理者を両方作る。
      *
      * @return void 返す値はない
      */

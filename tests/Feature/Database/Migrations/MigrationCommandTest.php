@@ -11,8 +11,7 @@ class MigrationCommandTest extends TestCase
     use DatabaseMigrations;
 
     /**
-     * 全部のテーブルを消した空のデータベースで migrate --seed を動かすと、成功で終わることを確かめる。
-     * テストから db:wipe で全部のテーブルを消した後に migrate --seed を動かし、全部のマイグレーションの up() と DatabaseSeeder の run() がテーブルを作ってデータを入れて、2つのコマンドが成功で終わるかを見る。
+     * 全部のテーブルを消した空のデータベースで migrate --seed を動かすと、全部の up() と DatabaseSeeder の run() が成功で終わることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -24,8 +23,7 @@ class MigrationCommandTest extends TestCase
     }
 
     /**
-     * 全部のマイグレーションを動かした後に migrate を動かすと、成功で終わって9つのテーブルがあることを確かめる。
-     * DatabaseMigrations が全部のマイグレーションを動かしたときに、テストから migrate を動かし、全部の up() がテーブルを作って、コマンドが成功で終わり、users、password_reset_tokens、failed_jobs、personal_access_tokens、attendance_records、breaks、applications、proposal_breaks、migrations の9つのテーブルがあるかを見る。
+     * 全部のマイグレーションを動かした後に migrate を動かすと、全部の up() が作ったアプリのテーブルがそろっていることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -45,8 +43,8 @@ class MigrationCommandTest extends TestCase
     }
 
     /**
-     * 全部のマイグレーションを動かした後に migrate:rollback --step=4 を動かすと、自分たちの4つのテーブルがなくなって users が残ることを確かめる。
-     * DatabaseMigrations が全部のマイグレーションを動かしたときに、テストから migrate:rollback --step=4 を動かし、自分たちの4つの down() がテーブルを消して、コマンドが成功で終わり、attendance_records、breaks、applications、proposal_breaks の4つのテーブルがなく、users があるかを見る。
+     * 全部のマイグレーションを動かした後に自分たちの分だけを戻すと、自分たちの down() が自分たちのテーブルだけを消すことを確かめる。
+     * 自分たちのマイグレーションは最後に動く4つのため、戻す数を4にする。
      *
      * @return void 返す値はない
      */

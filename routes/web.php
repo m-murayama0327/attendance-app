@@ -49,7 +49,7 @@ Route::middleware(['auth', 'general', 'verified'])->group(function (): void {
     Route::get('/attendance/report', [ReportController::class, 'index']);
 });
 Route::middleware(['auth', 'verified'])->group(function (): void {
-    // 提供された Blade が一般ユーザーと管理者で同じパスを使うので、ログインしている人の役割を見て呼ぶコントローラーを分ける
+    // 提供された Blade が一般ユーザーと管理者で同じパスを使うため、ログインしている人の役割を見て呼ぶコントローラーを分ける。
     $callByRole = function (Request $request, string $generalController, string $adminController, string $method, array $parameters = []): mixed {
         $controller = $request->user()->admin_status ? $adminController : $generalController;
 

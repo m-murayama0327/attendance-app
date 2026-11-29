@@ -11,8 +11,8 @@ class KernelTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 開いた番号の勤怠がなく、開く人が一般ユーザーなら、403 が返ることを確かめる。
-     * 開いた番号の勤怠がないときに、一般ユーザーが GET /admin/attendance/999 を送り、$middlewarePriority が EnsureUserIsAdmin を勤怠を探す処理より先に動かして、403 が返るかを見る。
+     * 一般ユーザーが管理者の勤怠詳細の URL をない番号で開くと、$middlewarePriority が EnsureUserIsAdmin を勤怠を探す処理より先に動かして禁止の応答を返すことを確かめる。
+     * 勤怠を探す処理が先に動くと勤怠が見つからない応答になって誤りが分かるように、開く勤怠の番号を勤怠のない番号にする。
      *
      * @return void 返す値はない
      */
@@ -26,8 +26,8 @@ class KernelTest extends TestCase
     }
 
     /**
-     * 開いた番号の勤怠がなく、開く人が管理者なら、403 が返ることを確かめる。
-     * 開いた番号の勤怠がないときに、管理者が GET /attendance/detail/999 を送り、$middlewarePriority が EnsureUserIsGeneral を勤怠を探す処理より先に動かして、403 が返るかを見る。
+     * 管理者が一般ユーザーの勤怠詳細の URL をない番号で開くと、$middlewarePriority が EnsureUserIsGeneral を勤怠を探す処理より先に動かして禁止の応答を返すことを確かめる。
+     * 勤怠を探す処理が先に動くと勤怠が見つからない応答になって誤りが分かるように、開く勤怠の番号を勤怠のない番号にする。
      *
      * @return void 返す値はない
      */

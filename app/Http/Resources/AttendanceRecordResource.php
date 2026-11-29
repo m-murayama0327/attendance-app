@@ -8,7 +8,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class AttendanceRecordResource extends JsonResource
 {
     /**
-     * 公開API で返す勤怠を配列にする。一覧と詳細で同じ形にし、持ち主、休憩、修正申請は読んであるときだけ入れる。
+     * 公開API で返す勤怠を配列にする。
+     * 一覧と詳細で同じ形を使えるように、持ち主、休憩、修正申請は読んであるときだけ入れる。
      *
      * @param  Request  $request  届いたリクエスト
      * @return array<string, mixed> 勤怠の項目、user、breaks、applications を持つ配列

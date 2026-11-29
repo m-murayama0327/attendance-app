@@ -26,7 +26,7 @@ class Handler extends ExceptionHandler
 
     /**
      * Register the exception handling callbacks for the application.
-     * 公開API（api/*）で、勤怠が見つからないときと Policy に止められたときに、要件の文言の JSON を返すようにする。
+     * 公開API（api/*）の利用者が要件の文言でエラーを受け取れるように、勤怠が見つからないときと Policy に止められたときは JSON を返す。
      *
      * @return void 返す値はない
      */
@@ -36,7 +36,7 @@ class Handler extends ExceptionHandler
             //
         });
 
-        // Laravel は ModelNotFoundException と AuthorizationException をここに渡す前に HTTP の例外に包むため、包んだ後の型で受けて元の型を getPrevious() で確かめる
+        // Laravel は ModelNotFoundException と AuthorizationException をここに渡す前に HTTP の例外に包むため、包んだ後の型で受けて元の型を getPrevious() で確かめる。
         $this->renderable(function (NotFoundHttpException $exception, Request $request): ?JsonResponse {
             if (! $request->is('api/*') || ! $exception->getPrevious() instanceof ModelNotFoundException) {
                 return null;
@@ -55,7 +55,8 @@ class Handler extends ExceptionHandler
     }
 
     /**
-     * 公開API（api/*）のパスなら、Accept のヘッダーによらずエラーを JSON で返す。他のパスは Laravel の判定に任せる。
+     * エラーを JSON で返すかを返す。
+     * 公開API（api/*）の利用者が Accept のヘッダーを送らなくても JSON でエラーを受け取れるように、api/* のパスはいつも JSON で返す。
      *
      * @param  Request  $request  届いたリクエスト
      * @param  Throwable  $exception  起きた例外

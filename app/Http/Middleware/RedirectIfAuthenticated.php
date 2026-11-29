@@ -11,7 +11,7 @@ class RedirectIfAuthenticated
 {
     /**
      * Handle an incoming request.
-     * ログイン済みの人がログイン画面などを開いたときに、管理者は勤怠一覧画面（管理者）へ、一般ユーザーは打刻画面へ移す。
+     * 管理者と一般ユーザーで最初に使う画面が違うため、ログイン済みの人がログイン画面などを開いたときは役割に合った画面へ移す。
      *
      * @param  Request  $request  届いたリクエスト
      * @param  Closure(Request): (Response)  $next  次の処理

@@ -14,8 +14,7 @@ class ApplicationPolicyTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 開く人が申請した人でない管理者でも、view() が true を返すことを確かめる。
-     * テストから管理者と一般ユーザーの承認待ちの申請（2026-06-01）で view() を呼び、view() が管理者に見ることを許して true を返すかを見る。
+     * 開く人が申請した人でない管理者でも、view() が見ることを許すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -29,8 +28,7 @@ class ApplicationPolicyTest extends TestCase
     }
 
     /**
-     * 開く人が申請した一般ユーザーなら、200 で user.user-detail の画面を出すことを確かめる。
-     * 一般ユーザーが自分の承認待ちの申請（2026-06-01）を GET /application/{id} で開き、view() が申請した人に見ることを許して、200 で user.user-detail を出すかを見る。
+     * 申請した一般ユーザーが自分の申請を開くと、view() が見ることを許し、一般ユーザーの勤怠詳細画面が出ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -46,8 +44,7 @@ class ApplicationPolicyTest extends TestCase
     }
 
     /**
-     * 開く人が他の一般ユーザーなら、403 になることを確かめる。
-     * 一般ユーザーが他の人の承認待ちの申請（2026-06-01）を GET /application/{id} で開き、view() が申請した人でない一般ユーザーに見ることを許さず、403 になるかを見る。
+     * 一般ユーザーが他の人の申請を開くと、view() が見ることを許さず、禁止の応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */

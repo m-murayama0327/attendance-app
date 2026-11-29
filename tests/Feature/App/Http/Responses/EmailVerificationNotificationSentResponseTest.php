@@ -13,8 +13,7 @@ class EmailVerificationNotificationSentResponseTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * メール認証誘導画面から認証メールを再送すると、メール認証誘導画面に移って再送を知らせる文がセッションに入ることを確かめる。
-     * 未認証の一般ユーザーが GET /email/verify を開いた後に POST /email/verification-notification を送り、toResponse() が前に開いた画面へ戻して message に文を入れ、/email/verify に移り、セッションの message が「認証メールを再送しました」で、そのユーザーに VerifyEmail の通知が送られるかを見る。
+     * 未認証の一般ユーザーがメール認証誘導画面から認証メールを再送すると、toResponse() がメール認証誘導画面に移し、再送を知らせる文をセッションに入れることを確かめる。
      *
      * @return void 返す値はない
      */

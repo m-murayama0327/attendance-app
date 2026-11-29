@@ -31,7 +31,8 @@ class FortifyServiceProvider extends ServiceProvider
 {
     /**
      * Register any application services.
-     * ログインの入力の確かめをこのアプリのクラスに差し替える。ログイン、ログアウト、認証メールの再送、メール認証の完了の後の移動先も、このアプリのクラスに差し替える。
+     * 要件のとおり入力の確かめを FormRequest で行うため、ログインの入力の確かめをこのアプリの LoginRequest に差し替える。
+     * Fortify の既定と違う移動先と文を出すため、ログイン、ログアウト、認証メールの再送、メール認証の完了の後の応答をこのアプリのクラスに差し替える。
      *
      * @return void 返す値はない
      */
@@ -46,8 +47,7 @@ class FortifyServiceProvider extends ServiceProvider
 
     /**
      * Bootstrap any application services.
-     * 管理者と一般ユーザーの入口を分けるため、ログインの照合と出す画面を、入口のパスで分ける。
-     * メール認証誘導画面には、提供された画面を出す。
+     * 管理者と一般ユーザーの入口を分けるため、ログインの照合と出す画面を入口のパスで分ける。
      *
      * @return void 返す値はない
      */
@@ -73,8 +73,8 @@ class FortifyServiceProvider extends ServiceProvider
 
         RateLimiter::for('login', function (Request $request): Limit {
             $email = $request->input(Fortify::username());
-            // 回数の制限は入力の確かめより前に動くので、画面を通らずに配列で送られた値も受け取る。
-            // 配列を Str::lower() に渡すと止まるので、文字列でないときは空にし、空のときと同じく IP アドレスだけで数える。
+            // 回数の制限は入力の確かめより前に動くため、画面を通らずに配列で送られた値もここに届く。
+            // 配列を Str::lower() に渡すと止まるため、文字列でない値は空のときと同じく IP アドレスだけで数える。
             $throttleKey = Str::transliterate((is_string($email) ? Str::lower($email) : '').'|'.$request->ip());
 
             return Limit::perMinute(5)->by($throttleKey);

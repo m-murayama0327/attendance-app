@@ -13,8 +13,7 @@ class IndexAttendanceRecordRequestTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * ユーザーIDが空なら、エラーにならずに通ることを確かめる。
-     * 一般ユーザーの勤怠（2026-05-01、出勤 09:00:00、退勤 18:00:00）が1行あるときに、ログインしていない人が GET /api/v1/attendance-records?user_id= を送り、rules() が user_id の nullable で通して、エラーにならず、200 が返り、data に勤怠の1行が返るかを見る。
+     * ユーザーIDが空なら、rules() が user_id の nullable で通し、勤怠一覧を返させることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -28,8 +27,7 @@ class IndexAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 日付が空なら、エラーにならずに通ることを確かめる。
-     * 一般ユーザーの勤怠（2026-05-01、出勤 09:00:00、退勤 18:00:00）が1行あるときに、ログインしていない人が GET /api/v1/attendance-records?date= を送り、rules() が date の nullable で通して、エラーにならず、200 が返り、data に勤怠の1行が返るかを見る。
+     * 日付が空なら、rules() が date の nullable で通し、勤怠一覧を返させることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -43,8 +41,7 @@ class IndexAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 年月が空なら、エラーにならずに通ることを確かめる。
-     * 一般ユーザーの勤怠（2026-05-01、出勤 09:00:00、退勤 18:00:00）が1行あるときに、ログインしていない人が GET /api/v1/attendance-records?month= を送り、rules() が month の nullable で通して、エラーにならず、200 が返り、data に勤怠の1行が返るかを見る。
+     * 年月が空なら、rules() が month の nullable で通し、勤怠一覧を返させることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -58,8 +55,7 @@ class IndexAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * ページ番号が空なら、エラーにならずに通ることを確かめる。
-     * 一般ユーザーの勤怠（2026-05-01、出勤 09:00:00、退勤 18:00:00）が1行あるときに、ログインしていない人が GET /api/v1/attendance-records?page= を送り、rules() が page の nullable で通して、エラーにならず、200 が返り、data に勤怠の1行が返るかを見る。
+     * ページ番号が空なら、rules() が page の nullable で通し、勤怠一覧を返させることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -73,8 +69,8 @@ class IndexAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * ページ番号が下限ちょうどなら、エラーにならずに通ることを確かめる。
-     * 一般ユーザーの勤怠（2026-05-01、出勤 09:00:00、退勤 18:00:00）が1行あるときに、ログインしていない人が GET /api/v1/attendance-records?page=1 を送り、rules() が page の min:1 で通して、エラーにならず、200 が返り、meta.current_page が 1 かを見る。
+     * ページ番号が下限ちょうどなら、rules() が page の min で止めずに通すことを確かめる。
+     * 下限の境目の誤りが分かるように、ページ番号を下限の1にする。
      *
      * @return void 返す値はない
      */
@@ -88,8 +84,7 @@ class IndexAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 1ページあたりの件数が空なら、エラーにならずに通ることを確かめる。
-     * 一般ユーザーの勤怠（2026-05-01、出勤 09:00:00、退勤 18:00:00）が1行あるときに、ログインしていない人が GET /api/v1/attendance-records?per_page= を送り、rules() が per_page の nullable で通して、エラーにならず、200 が返り、data に勤怠の1行が返るかを見る。
+     * 1ページあたりの件数が空なら、rules() が per_page の nullable で通し、勤怠一覧を返させることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -103,8 +98,8 @@ class IndexAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 1ページあたりの件数が下限ちょうどなら、エラーにならずに通ることを確かめる。
-     * 一般ユーザーの勤怠（2026-05-01、出勤 09:00:00、退勤 18:00:00）が1行あるときに、ログインしていない人が GET /api/v1/attendance-records?per_page=1 を送り、rules() が per_page の min:1 で通して、エラーにならず、200 が返り、meta.per_page が 1 かを見る。
+     * 1ページあたりの件数が下限ちょうどなら、rules() が per_page の min で止めずに通すことを確かめる。
+     * 下限の境目の誤りが分かるように、1ページあたりの件数を下限の1にする。
      *
      * @return void 返す値はない
      */
@@ -118,8 +113,8 @@ class IndexAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 1ページあたりの件数が上限ちょうどなら、エラーにならずに通ることを確かめる。
-     * 一般ユーザーの勤怠（2026-05-01、出勤 09:00:00、退勤 18:00:00）が1行あるときに、ログインしていない人が GET /api/v1/attendance-records?per_page=100 を送り、rules() が per_page の max:100 で通して、エラーにならず、200 が返り、meta.per_page が 100 かを見る。
+     * 1ページあたりの件数が上限ちょうどなら、rules() が per_page の max で止めずに通すことを確かめる。
+     * 上限の境目の誤りが分かるように、1ページあたりの件数を上限の100にする。
      *
      * @return void 返す値はない
      */
@@ -133,8 +128,7 @@ class IndexAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * ユーザーIDが整数でないと、ユーザーIDのエラーで止まることを確かめる。
-     * 一般ユーザーの勤怠（2026-05-01、出勤 09:00:00、退勤 18:00:00）が1行あるときに、ログインしていない人が GET /api/v1/attendance-records?user_id=abc を送り、rules() が user_id の integer で止めて、422 が返り、errors の user_id に「ユーザーIDは整数で指定してください。」が出るかを見る。
+     * ユーザーIDが整数でないなら、rules() が user_id の integer で止め、ユーザーIDのエラーを返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -147,8 +141,8 @@ class IndexAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 日付の形が違うと、日付の形のエラーで止まることを確かめる。
-     * 一般ユーザーの勤怠（2026-05-01、出勤 09:00:00、退勤 18:00:00）が1行あるときに、ログインしていない人が GET /api/v1/attendance-records?date=2026/05/01 を送り、rules() が date の date_format:Y-m-d で止めて、422 が返り、errors の date に「日付は YYYY-MM-DD 形式で指定してください。」が出るかを見る。
+     * 日付の形が違うなら、rules() が date の date_format で止め、日付の形のエラーを返すことを確かめる。
+     * 日付として読めても形の決まりで止まるかが分かるように、日付を区切りだけが違う 2026/05/01 にする。
      *
      * @return void 返す値はない
      */
@@ -161,8 +155,8 @@ class IndexAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 年月の形が違うと、年月の形のエラーで止まることを確かめる。
-     * 一般ユーザーの勤怠（2026-05-01、出勤 09:00:00、退勤 18:00:00）が1行あるときに、ログインしていない人が GET /api/v1/attendance-records?month=2026/05 を送り、rules() が month の date_format:Y-m で止めて、422 が返り、errors の month に「年月は YYYY-MM 形式で指定してください。」が出るかを見る。
+     * 年月の形が違うなら、rules() が month の date_format で止め、年月の形のエラーを返すことを確かめる。
+     * 年月として読めても形の決まりで止まるかが分かるように、年月を区切りだけが違う 2026/05 にする。
      *
      * @return void 返す値はない
      */
@@ -175,8 +169,8 @@ class IndexAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * ページ番号が下限を1つ下回ると、ページ番号のエラーで止まることを確かめる。
-     * 一般ユーザーの勤怠（2026-05-01、出勤 09:00:00、退勤 18:00:00）が1行あるときに、ログインしていない人が GET /api/v1/attendance-records?page=0 を送り、rules() が page の min:1 で止めて、422 が返り、errors の page に「ページ番号は1以上の整数で指定してください。」が出るかを見る。
+     * ページ番号が下限を1つ下回るなら、rules() が page の min で止め、ページ番号のエラーを返すことを確かめる。
+     * 下限の境目の誤りが分かるように、ページ番号を下限より1つ小さい0にする。
      *
      * @return void 返す値はない
      */
@@ -189,8 +183,7 @@ class IndexAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * ページ番号が整数でないと、ページ番号のエラーで止まることを確かめる。
-     * 一般ユーザーの勤怠（2026-05-01、出勤 09:00:00、退勤 18:00:00）が1行あるときに、ログインしていない人が GET /api/v1/attendance-records?page=abc を送り、rules() が page の integer で止めて、422 が返り、errors の page に「ページ番号は1以上の整数で指定してください。」が出るかを見る。
+     * ページ番号が整数でないなら、rules() が page の integer で止め、ページ番号のエラーを返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -203,8 +196,8 @@ class IndexAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 1ページあたりの件数が下限を1つ下回ると、1ページあたりの件数のエラーで止まることを確かめる。
-     * 一般ユーザーの勤怠（2026-05-01、出勤 09:00:00、退勤 18:00:00）が1行あるときに、ログインしていない人が GET /api/v1/attendance-records?per_page=0 を送り、rules() が per_page の min:1 で止めて、422 が返り、errors の per_page に「1ページあたりの件数は1以上100以下の整数で指定してください。」が出るかを見る。
+     * 1ページあたりの件数が下限を1つ下回るなら、rules() が per_page の min で止め、1ページあたりの件数のエラーを返すことを確かめる。
+     * 下限の境目の誤りが分かるように、1ページあたりの件数を下限より1つ小さい0にする。
      *
      * @return void 返す値はない
      */
@@ -217,8 +210,8 @@ class IndexAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 1ページあたりの件数が上限を1つ超えると、1ページあたりの件数のエラーで止まることを確かめる。
-     * 一般ユーザーの勤怠（2026-05-01、出勤 09:00:00、退勤 18:00:00）が1行あるときに、ログインしていない人が GET /api/v1/attendance-records?per_page=101 を送り、rules() が per_page の max:100 で止めて、422 が返り、errors の per_page に「1ページあたりの件数は1以上100以下の整数で指定してください。」が出るかを見る。
+     * 1ページあたりの件数が上限を1つ超えるなら、rules() が per_page の max で止め、1ページあたりの件数のエラーを返すことを確かめる。
+     * 上限の境目の誤りが分かるように、1ページあたりの件数を上限より1つ大きい101にする。
      *
      * @return void 返す値はない
      */
@@ -231,8 +224,7 @@ class IndexAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 1ページあたりの件数が整数でないと、1ページあたりの件数のエラーで止まることを確かめる。
-     * 一般ユーザーの勤怠（2026-05-01、出勤 09:00:00、退勤 18:00:00）が1行あるときに、ログインしていない人が GET /api/v1/attendance-records?per_page=abc を送り、rules() が per_page の integer で止めて、422 が返り、errors の per_page に「1ページあたりの件数は1以上100以下の整数で指定してください。」が出るかを見る。
+     * 1ページあたりの件数が整数でないなら、rules() が per_page の integer で止め、1ページあたりの件数のエラーを返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -245,7 +237,8 @@ class IndexAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 一般ユーザーの勤怠（2026-05-01、出勤 09:00:00、退勤 18:00:00）を1行作り、ログインしていない人として勤怠一覧にクエリを付けて送る。
+     * 一般ユーザーの勤怠を1行作り、ログインしていない人として勤怠一覧にクエリを付けて送る。
+     * 空の値で絞り込んで勤怠を除く誤りが分かるように、勤怠を1行作る。
      *
      * @param  array<string, mixed>  $query  URL の ? の後に付けるクエリの名前と値
      * @return TestResponse 送った後の応答

@@ -11,8 +11,7 @@ class RedirectIfAuthenticatedTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 開く人が管理者なら、/admin/attendance/list に移ることを確かめる。
-     * 管理者が GET /login を送り、handle() がログインしている人を homePath() の先に移して、/admin/attendance/list に移るかを見る。
+     * ログインしている管理者がログイン画面を開くと、handle() が管理者の勤怠一覧画面に移すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -26,8 +25,8 @@ class RedirectIfAuthenticatedTest extends TestCase
     }
 
     /**
-     * 開く人が一般ユーザーなら、会員登録を送ってもユーザーが増えないことを確かめる。
-     * 一般ユーザーが POST /register に正しい値を送り、handle() がログインしている人を homePath() の先に移して、/attendance に移り、ユーザーが増えず、hanako@example.com のユーザーができないかを見る。
+     * ログインしている一般ユーザーが会員登録を送ると、handle() が打刻画面に移し、ユーザーを増やさないことを確かめる。
+     * 止めずに登録まで進む誤りがユーザーの数で分かるように、会員登録の値を登録の確かめを通る正しい値にする。
      *
      * @return void 返す値はない
      */
@@ -48,8 +47,7 @@ class RedirectIfAuthenticatedTest extends TestCase
     }
 
     /**
-     * 開く人がログインしていない人なら、止められずに 200 で開けることを確かめる。
-     * ログインしていない人が GET /login を送り、handle() が止めずに次の処理へ進めて、200 で user.user-login が返るかを見る。
+     * ログインしていない人がログイン画面を開くと、handle() が止めずに次の処理へ進めることを確かめる。
      *
      * @return void 返す値はない
      */

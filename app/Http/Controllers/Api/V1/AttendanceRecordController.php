@@ -58,7 +58,7 @@ class AttendanceRecordController extends Controller
 
     /**
      * 勤怠を、持ち主、休憩、同じ人と日付の修正申請（申請の休憩も含む）と一緒に返す。
-     * 申請は勤怠の番号を持たず人と日付で勤怠とつながるので、リレーションで読めず、読んだ申請を applications として入れる。
+     * 申請は勤怠の番号を持たず人と日付で勤怠とつながるため、同じ人と日付の申請を読んで applications のリレーションとして入れる。
      *
      * @param  AttendanceRecord  $attendanceRecord  URL の番号で読んだ勤怠
      * @return AttendanceRecordResource 勤怠の詳細
@@ -72,7 +72,7 @@ class AttendanceRecordController extends Controller
     }
 
     /**
-     * 勤怠の持ち主か管理者なら、確かめた値のうち送られた項目だけを書き、計算し直して返す。
+     * 確かめた値のうち送られた項目だけで勤怠を直し、計算し直して返す。
      *
      * @param  UpdateAttendanceRecordRequest  $request  確かめた勤怠の値（送られた項目だけ）
      * @param  AttendanceRecord  $attendanceRecord  URL の番号で読んだ勤怠
@@ -91,8 +91,8 @@ class AttendanceRecordController extends Controller
     }
 
     /**
-     * 勤怠の持ち主か管理者なら、勤怠を消して 204 を返す。休憩と同じ人と日付の申請も一緒に消える。
-     * 勤怠と申請のどちらかを消す途中で失敗したら、消した分を全部元に戻す。
+     * 勤怠を消して 204 を返す。
+     * 勤怠だけが消えて申請が残った状態にしないため、勤怠と申請を消す処理を1つのトランザクションにまとめる。
      *
      * @param  AttendanceRecord  $attendanceRecord  URL の番号で読んだ勤怠
      * @return Response 中身のない応答（ステータスは 204）

@@ -10,7 +10,9 @@ use Illuminate\Validation\Validator;
 class StoreAttendanceRecordRequest extends FormRequest
 {
     /**
-     * 勤怠の登録はログインしている人の勤怠を作るだけで、他の人の勤怠を扱わないので、true を返す。ログインはルートの auth:sanctum が確かめる。
+     * true を返す。
+     * 勤怠の登録はログインしている人の勤怠を作るだけで他の人の勤怠を扱わないため、勤怠を扱ってよい人かを確かめない。
+     * ログインはルートの auth:sanctum が確かめるため、ここではログインを確かめない。
      *
      * @return bool いつも true
      */
@@ -20,8 +22,9 @@ class StoreAttendanceRecordRequest extends FormRequest
     }
 
     /**
-     * 勤怠の登録の決まりを返す。日付は、ログインしている人の同じ日の勤怠がないことも確かめる。
-     * 退勤は、形が誤っているときに出勤との前後まで比べてエラーを2つ出さないように、bail で最初のエラーで止める。
+     * 勤怠の登録の決まりを返す。
+     * 同じ日の勤怠を2回登録したときに入力の誤りとして返すため、日付はログインしている人の同じ日の勤怠がないことも確かめる。
+     * 形が誤っているときに出勤との前後まで比べてエラーを2つ出さないように、退勤の確かめを bail で最初のエラーで止める。
      *
      * @return array<string, array<int, mixed>> 入力項目ごとの決まり
      */
@@ -36,7 +39,9 @@ class StoreAttendanceRecordRequest extends FormRequest
     }
 
     /**
-     * 決まりに反したときの文言を返す。要件の FN060 の文言を使い、要件にない文字の型の文言は自分で決めた文言にする。
+     * 決まりに反したときの文言を返す。
+     * 要件と同じ文言で返すように、要件にある決まりには要件の文言を使う。
+     * 要件に文言がないため、文字の型の文言は自分で決めた文言にする。
      *
      * @return array<string, string> 決まりごとの文言
      */
@@ -56,8 +61,8 @@ class StoreAttendanceRecordRequest extends FormRequest
     }
 
     /**
-     * rules() で確かめた後に、出勤にエラーがあれば、退勤の「出勤時刻より後」のエラーを消す。
-     * after:clock_in は出勤が正しくない形でも比べてエラーにするので、退勤が正しくても直すように読めてしまうため。
+     * rules() で確かめた後に、出勤にエラーがあるときの退勤の「出勤時刻より後」のエラーを消す。
+     * 退勤が正しいのに退勤を直すように読めるエラーを出さないため、出勤の形が誤っていても比べる after:clock_in のエラーを消す。
      *
      * @param  Validator  $validator  rules() で確かめた結果を持つバリデーター
      * @return void 返す値はない

@@ -14,8 +14,7 @@ class CreateProposalBreaksTableTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 申請の休憩がある申請を消すと、申請の休憩が proposal_breaks からなくなることを確かめる。
-     * 申請に申請の休憩 12:30〜13:30 があるときに、テストから申請の delete() を呼び、up() が application_id の外部キーの cascadeOnDelete() で申請の休憩も消して、申請の休憩が proposal_breaks にないかを見る。
+     * 申請の休憩がある申請を消すと、up() が付けた application_id の外部キーが申請の休憩も消すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -31,8 +30,7 @@ class CreateProposalBreaksTableTest extends TestCase
     }
 
     /**
-     * break_out を渡さずに申請の休憩を作ると、QueryException（Field 'break_out' doesn't have a default value）になることを確かめる。
-     * テストから application_id と break_in（12:30:00）だけを渡して ProposalBreak::create() を呼び、up() が break_out を空にできないカラムにして、QueryException になるかを見る。
+     * break_out を渡さずに申請の休憩を作ろうとすると、up() が break_out を空にできないカラムにしたため例外になることを確かめる。
      *
      * @return void 返す値はない
      */

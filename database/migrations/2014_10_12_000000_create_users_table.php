@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * users テーブルを作る。admin_status は remember_token の後に置き、テーブル仕様書の並びと揃える。
+     * users テーブルを作る。
+     * 設計したカラムの並びと揃えるため、admin_status は remember_token の後に置く。
      *
      * @return void 返す値はない
      */
