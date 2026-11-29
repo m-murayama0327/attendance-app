@@ -222,42 +222,6 @@ class AttendanceControllerTest extends TestCase
     }
 
     /**
-     * 承認待ちの申請があれば、エラーで戻ったときの送った値があっても、送った 10:00 が出ず、勤怠の 09:00 が読み取り専用で出ることを確かめる。
-     * 出勤 10:00 でエラーで戻った後に承認待ちの申請ができたときに、一般ユーザーが GET /attendance/{id} を送り、renderDetail() が送った値を渡さずに、200 で user.user-detail が返り、10:00 が出ず、09:00 が読み取り専用で出て、「承認待ちのため修正はできません。」が出るかを見る。
-     *
-     * @return void 返す値はない
-     */
-    public function test_old_input_is_ignored_when_pending(): void
-    {
-        $user = User::factory()->create(['admin_status' => false]);
-        $attendanceRecord = AttendanceRecord::factory()->create([
-            'user_id' => $user->id,
-            'date' => '2026-06-01',
-            'clock_in' => '09:00:00',
-            'clock_out' => '18:00:00',
-        ]);
-        $this->actingAs($user)
-            ->from('/attendance/'.$attendanceRecord->id)
-            ->post('/attendance/'.$attendanceRecord->id, [
-                'new_clock_in' => '10:00',
-                'new_clock_out' => '18:00',
-                'comment' => '',
-            ]);
-        Application::factory()->create([
-            'user_id' => $user->id,
-            'date' => '2026-06-01',
-        ]);
-
-        $response = $this->actingAs($user)->get('/attendance/'.$attendanceRecord->id);
-
-        $response->assertOk();
-        $response->assertViewIs('user.user-detail');
-        $response->assertDontSee('value="10:00"', false);
-        $response->assertSee('value="09:00"', false);
-        $response->assertSee('承認待ちのため修正はできません。');
-    }
-
-    /**
      * その日の自分の勤怠があるなら、/attendance/{その勤怠の id} に移ることを確かめる。
      * 自分の 2026-06-02 の勤怠があるときに、一般ユーザーが GET /attendance/date/2026-06-02 を送り、showDate() がその勤怠を見つけて、その勤怠の詳細に移るかを見る。
      *
@@ -275,100 +239,6 @@ class AttendanceControllerTest extends TestCase
         $response = $this->actingAs($user)->get('/attendance/date/2026-06-02');
 
         $response->assertRedirect('/attendance/'.$attendanceRecord->id);
-    }
-
-    /**
-     * その日に他の人の勤怠だけがあるなら、自分の勤怠がない日として出勤、退勤、休憩、備考の入力欄が空で出て、他の人の 09:00 が出ないことを確かめる。
-     * 他の人の 2026-06-02 の勤怠（09:00〜18:00）だけがあるときに、一般ユーザーが GET /attendance/date/2026-06-02 を送り、findOrNewForDate() が開いた人の勤怠だけを探して、200 で出勤、退勤、休憩、備考の入力欄が空で出て、09:00 が出ないかを見る。
-     *
-     * @return void 返す値はない
-     */
-    public function test_other_users_record_is_not_shown(): void
-    {
-        $user = User::factory()->create(['admin_status' => false]);
-        $otherUser = User::factory()->create(['admin_status' => false]);
-        $this->travelTo(Carbon::parse('2026-06-03 10:00:00'));
-        AttendanceRecord::factory()->create([
-            'user_id' => $otherUser->id,
-            'date' => '2026-06-02',
-            'clock_in' => '09:00:00',
-            'clock_out' => '18:00:00',
-        ]);
-
-        $response = $this->actingAs($user)->get('/attendance/date/2026-06-02');
-
-        $response->assertOk();
-        $response->assertDontSee('value="09:00"', false);
-        $response->assertSee('id="new_clock_in" type="text" name="new_clock_in" value=""', false);
-        $response->assertSee('name="new_clock_out" value=""', false);
-        $response->assertSee('name="new_break_in[0]" value=""', false);
-        $response->assertSee('name="new_break_out[0]" value=""', false);
-        $response->assertSee('id="comment" name="comment"></textarea>', false);
-    }
-
-    /**
-     * その日に自分の他の日の勤怠だけがあるなら、出勤、退勤、休憩、備考の入力欄が空で出ることを確かめる。
-     * 自分の 2026-06-01 の勤怠だけがあるときに、一般ユーザーが GET /attendance/date/2026-06-02 を送り、findOrNewForDate() が URL の日付の勤怠だけを探して、200 で出勤、退勤、休憩、備考の入力欄が空で出るかを見る。
-     *
-     * @return void 返す値はない
-     */
-    public function test_other_day_record_is_not_used(): void
-    {
-        $user = User::factory()->create(['admin_status' => false]);
-        $this->travelTo(Carbon::parse('2026-06-03 10:00:00'));
-        AttendanceRecord::factory()->create([
-            'user_id' => $user->id,
-            'date' => '2026-06-01',
-        ]);
-
-        $response = $this->actingAs($user)->get('/attendance/date/2026-06-02');
-
-        $response->assertOk();
-        $response->assertSee('id="new_clock_in" type="text" name="new_clock_in" value=""', false);
-        $response->assertSee('name="new_clock_out" value=""', false);
-        $response->assertSee('name="new_break_in[0]" value=""', false);
-        $response->assertSee('name="new_break_out[0]" value=""', false);
-        $response->assertSee('id="comment" name="comment"></textarea>', false);
-    }
-
-    /**
-     * 開く日が 2026-06-03 で URL の日付が昨日の 2026-06-02 なら、200 で開けることを確かめる。
-     * 2026-06-02 の勤怠がないときに、「山田太郎」の一般ユーザーが 2026-06-03 に GET /attendance/date/2026-06-02 を送り、findOrNewForDate() が昨日の日付を通して、200 で「2026年」と「6月2日」が出て、送り先が /attendance/date/2026-06-02 のフォームが出て、user.user-detail が返り、名前の欄に「山田太郎」が出て、出勤、退勤、備考の欄が空で出るかを見る。
-     *
-     * @return void 返す値はない
-     */
-    public function test_detail_of_day_without_record_is_shown(): void
-    {
-        $user = User::factory()->create(['admin_status' => false, 'name' => '山田太郎']);
-        $this->travelTo(Carbon::parse('2026-06-03 10:00:00'));
-
-        $response = $this->actingAs($user)->get('/attendance/date/2026-06-02');
-
-        $response->assertOk();
-        $response->assertSee('2026年');
-        $response->assertSee('6月2日');
-        $response->assertSee('action="'.url('/attendance/date/2026-06-02').'"', false);
-        $response->assertViewIs('user.user-detail');
-        $response->assertSee('name="name" value="山田太郎"', false);
-        $response->assertSee('name="new_clock_in" value=""', false);
-        $response->assertSee('name="new_clock_out" value=""', false);
-        $response->assertSee('id="comment" name="comment"></textarea>', false);
-    }
-
-    /**
-     * 開く日が 2026-06-03 で URL の日付が今日の 2026-06-03 なら、404 が返ることを確かめる。
-     * 一般ユーザーが 2026-06-03 に GET /attendance/date/2026-06-03 を送り、findOrNewForDate() が今日以降の日を止めて、404 が返るかを見る。
-     *
-     * @return void 返す値はない
-     */
-    public function test_today_and_future_return_not_found(): void
-    {
-        $user = User::factory()->create(['admin_status' => false]);
-        $this->travelTo(Carbon::parse('2026-06-03 10:00:00'));
-
-        $response = $this->actingAs($user)->get('/attendance/date/2026-06-03');
-
-        $response->assertNotFound();
     }
 
     /**
@@ -483,5 +353,135 @@ class AttendanceControllerTest extends TestCase
 
         $response->assertRedirect('/attendance/date/2026-06-02');
         $this->assertDatabaseCount('applications', 1);
+    }
+
+    /**
+     * 承認待ちの申請があれば、エラーで戻ったときの送った値があっても、送った 10:00 が出ず、勤怠の 09:00 が読み取り専用で出ることを確かめる。
+     * 出勤 10:00 でエラーで戻った後に承認待ちの申請ができたときに、一般ユーザーが GET /attendance/{id} を送り、renderDetail() が送った値を渡さずに、200 で user.user-detail が返り、10:00 が出ず、09:00 が読み取り専用で出て、「承認待ちのため修正はできません。」が出るかを見る。
+     *
+     * @return void 返す値はない
+     */
+    public function test_old_input_is_ignored_when_pending(): void
+    {
+        $user = User::factory()->create(['admin_status' => false]);
+        $attendanceRecord = AttendanceRecord::factory()->create([
+            'user_id' => $user->id,
+            'date' => '2026-06-01',
+            'clock_in' => '09:00:00',
+            'clock_out' => '18:00:00',
+        ]);
+        $this->actingAs($user)
+            ->from('/attendance/'.$attendanceRecord->id)
+            ->post('/attendance/'.$attendanceRecord->id, [
+                'new_clock_in' => '10:00',
+                'new_clock_out' => '18:00',
+                'comment' => '',
+            ]);
+        Application::factory()->create([
+            'user_id' => $user->id,
+            'date' => '2026-06-01',
+        ]);
+
+        $response = $this->actingAs($user)->get('/attendance/'.$attendanceRecord->id);
+
+        $response->assertOk();
+        $response->assertViewIs('user.user-detail');
+        $response->assertDontSee('value="10:00"', false);
+        $response->assertSee('value="09:00"', false);
+        $response->assertSee('承認待ちのため修正はできません。');
+    }
+
+    /**
+     * その日に他の人の勤怠だけがあるなら、自分の勤怠がない日として出勤、退勤、休憩、備考の入力欄が空で出て、他の人の 09:00 が出ないことを確かめる。
+     * 他の人の 2026-06-02 の勤怠（09:00〜18:00）だけがあるときに、一般ユーザーが GET /attendance/date/2026-06-02 を送り、findOrNewForDate() が開いた人の勤怠だけを探して、200 で出勤、退勤、休憩、備考の入力欄が空で出て、09:00 が出ないかを見る。
+     *
+     * @return void 返す値はない
+     */
+    public function test_other_users_record_is_not_shown(): void
+    {
+        $user = User::factory()->create(['admin_status' => false]);
+        $otherUser = User::factory()->create(['admin_status' => false]);
+        $this->travelTo(Carbon::parse('2026-06-03 10:00:00'));
+        AttendanceRecord::factory()->create([
+            'user_id' => $otherUser->id,
+            'date' => '2026-06-02',
+            'clock_in' => '09:00:00',
+            'clock_out' => '18:00:00',
+        ]);
+
+        $response = $this->actingAs($user)->get('/attendance/date/2026-06-02');
+
+        $response->assertOk();
+        $response->assertDontSee('value="09:00"', false);
+        $response->assertSee('id="new_clock_in" type="text" name="new_clock_in" value=""', false);
+        $response->assertSee('name="new_clock_out" value=""', false);
+        $response->assertSee('name="new_break_in[0]" value=""', false);
+        $response->assertSee('name="new_break_out[0]" value=""', false);
+        $response->assertSee('id="comment" name="comment"></textarea>', false);
+    }
+
+    /**
+     * その日に自分の他の日の勤怠だけがあるなら、出勤、退勤、休憩、備考の入力欄が空で出ることを確かめる。
+     * 自分の 2026-06-01 の勤怠だけがあるときに、一般ユーザーが GET /attendance/date/2026-06-02 を送り、findOrNewForDate() が URL の日付の勤怠だけを探して、200 で出勤、退勤、休憩、備考の入力欄が空で出るかを見る。
+     *
+     * @return void 返す値はない
+     */
+    public function test_other_day_record_is_not_used(): void
+    {
+        $user = User::factory()->create(['admin_status' => false]);
+        $this->travelTo(Carbon::parse('2026-06-03 10:00:00'));
+        AttendanceRecord::factory()->create([
+            'user_id' => $user->id,
+            'date' => '2026-06-01',
+        ]);
+
+        $response = $this->actingAs($user)->get('/attendance/date/2026-06-02');
+
+        $response->assertOk();
+        $response->assertSee('id="new_clock_in" type="text" name="new_clock_in" value=""', false);
+        $response->assertSee('name="new_clock_out" value=""', false);
+        $response->assertSee('name="new_break_in[0]" value=""', false);
+        $response->assertSee('name="new_break_out[0]" value=""', false);
+        $response->assertSee('id="comment" name="comment"></textarea>', false);
+    }
+
+    /**
+     * 開く日が 2026-06-03 で URL の日付が昨日の 2026-06-02 なら、200 で開けることを確かめる。
+     * 2026-06-02 の勤怠がないときに、「山田太郎」の一般ユーザーが 2026-06-03 に GET /attendance/date/2026-06-02 を送り、findOrNewForDate() が昨日の日付を通して、200 で「2026年」と「6月2日」が出て、送り先が /attendance/date/2026-06-02 のフォームが出て、user.user-detail が返り、名前の欄に「山田太郎」が出て、出勤、退勤、備考の欄が空で出るかを見る。
+     *
+     * @return void 返す値はない
+     */
+    public function test_detail_of_day_without_record_is_shown(): void
+    {
+        $user = User::factory()->create(['admin_status' => false, 'name' => '山田太郎']);
+        $this->travelTo(Carbon::parse('2026-06-03 10:00:00'));
+
+        $response = $this->actingAs($user)->get('/attendance/date/2026-06-02');
+
+        $response->assertOk();
+        $response->assertSee('2026年');
+        $response->assertSee('6月2日');
+        $response->assertSee('action="'.url('/attendance/date/2026-06-02').'"', false);
+        $response->assertViewIs('user.user-detail');
+        $response->assertSee('name="name" value="山田太郎"', false);
+        $response->assertSee('name="new_clock_in" value=""', false);
+        $response->assertSee('name="new_clock_out" value=""', false);
+        $response->assertSee('id="comment" name="comment"></textarea>', false);
+    }
+
+    /**
+     * 開く日が 2026-06-03 で URL の日付が今日の 2026-06-03 なら、404 が返ることを確かめる。
+     * 一般ユーザーが 2026-06-03 に GET /attendance/date/2026-06-03 を送り、findOrNewForDate() が今日以降の日を止めて、404 が返るかを見る。
+     *
+     * @return void 返す値はない
+     */
+    public function test_today_and_future_return_not_found(): void
+    {
+        $user = User::factory()->create(['admin_status' => false]);
+        $this->travelTo(Carbon::parse('2026-06-03 10:00:00'));
+
+        $response = $this->actingAs($user)->get('/attendance/date/2026-06-03');
+
+        $response->assertNotFound();
     }
 }

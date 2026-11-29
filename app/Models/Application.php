@@ -40,19 +40,6 @@ class Application extends Model
     }
 
     /**
-     * この申請と同じ人と日付の勤怠を返す。なければ null を返す。
-     * 申請は勤怠がない日にも出せるように勤怠の番号を持たず、人と日付で勤怠とつながるので、リレーションではなく探して読む。
-     *
-     * @return AttendanceRecord|null この申請と同じ人と日付の勤怠
-     */
-    public function findAttendanceRecord(): ?AttendanceRecord
-    {
-        return AttendanceRecord::where('user_id', $this->user_id)
-            ->where('date', $this->date)
-            ->first();
-    }
-
-    /**
      * この申請で直したい休憩を、入りの早い順に返す。
      *
      * @return HasMany この申請で直したい休憩の一覧
@@ -93,18 +80,6 @@ class Application extends Model
                 'id' => $application->id,
             ])
             ->all();
-    }
-
-    /**
-     * 管理者の申請一覧の画面に渡す、全ユーザーの申請を返す。申請日時の新しい順に並べ、申請した人を一緒に読む。
-     *
-     * @return Collection<int, Application> 全ユーザーの申請
-     */
-    public static function allForAdminList(): Collection
-    {
-        return self::with('user')
-            ->latestApplied()
-            ->get();
     }
 
     /**
@@ -157,6 +132,18 @@ class Application extends Model
     }
 
     /**
+     * 管理者の申請一覧の画面に渡す、全ユーザーの申請を返す。申請日時の新しい順に並べ、申請した人を一緒に読む。
+     *
+     * @return Collection<int, Application> 全ユーザーの申請
+     */
+    public static function allForAdminList(): Collection
+    {
+        return self::with('user')
+            ->latestApplied()
+            ->get();
+    }
+
+    /**
      * 修正申請を承認する。申請の出勤、退勤、備考と休憩で申請先の勤怠を書き換え、申請を承認済みにする。
      * 勤怠がない日の申請なら、申請の出勤で勤怠を作ってから書き換える。
      * 勤怠の作成と書き換えと申請の書き込みを1つのトランザクションにまとめ、どれかが失敗したら全部を元に戻す。
@@ -184,14 +171,28 @@ class Application extends Model
     }
 
     /**
-     * 承認の状態を、承認待ちか承認済みの文字で返すアクセサ。approval_status の名前で読む。
+     * この申請と同じ人と日付の勤怠を返す。なければ null を返す。
+     * 申請は勤怠がない日にも出せるように勤怠の番号を持たず、人と日付で勤怠とつながるので、リレーションではなく探して読む。
      *
-     * @return Attribute<string, never> 承認の状態の文字
+     * @return AttendanceRecord|null この申請と同じ人と日付の勤怠
      */
-    protected function approvalStatus(): Attribute
+    public function findAttendanceRecord(): ?AttendanceRecord
+    {
+        return AttendanceRecord::where('user_id', $this->user_id)
+            ->where('date', $this->date)
+            ->first();
+    }
+
+    /**
+     * 申請の日付を Carbon で返すアクセサ。new_date の名前で読む。
+     * 提供された Blade が申請の日付を new_date の名前で読み、日付を書き分けるので、date のカラムから Carbon にして返す。
+     *
+     * @return Attribute<Carbon, never> 申請の日付
+     */
+    protected function newDate(): Attribute
     {
         return Attribute::make(
-            get: fn (): string => $this->is_approved ? '承認済み' : '承認待ち',
+            get: fn (): Carbon => Carbon::parse($this->date),
         );
     }
 
@@ -220,15 +221,14 @@ class Application extends Model
     }
 
     /**
-     * 申請の日付を Carbon で返すアクセサ。new_date の名前で読む。
-     * 提供された Blade が申請の日付を new_date の名前で読み、日付を書き分けるので、date のカラムから Carbon にして返す。
+     * 承認の状態を、承認待ちか承認済みの文字で返すアクセサ。approval_status の名前で読む。
      *
-     * @return Attribute<Carbon, never> 申請の日付
+     * @return Attribute<string, never> 承認の状態の文字
      */
-    protected function newDate(): Attribute
+    protected function approvalStatus(): Attribute
     {
         return Attribute::make(
-            get: fn (): Carbon => Carbon::parse($this->date),
+            get: fn (): string => $this->is_approved ? '承認済み' : '承認待ち',
         );
     }
 

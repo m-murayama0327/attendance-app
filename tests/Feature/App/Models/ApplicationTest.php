@@ -60,51 +60,6 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 申請の日（2026-06-01）の勤怠がないなら、findAttendanceRecord() が null を返すことを確かめる。
-     * 勤怠がないときに、テストから 2026-06-01 の申請の findAttendanceRecord() を呼び、同じ人と日付の勤怠を探して、null を返すかを見る。
-     *
-     * @return void 返す値はない
-     */
-    public function test_find_attendance_record_returns_null_without_record(): void
-    {
-        $application = Application::factory()->create(['date' => '2026-06-01']);
-
-        $this->assertNull($application->findAttendanceRecord());
-    }
-
-    /**
-     * 他の人の同じ日の勤怠を先に作っても、同じ人と日付の勤怠を返すことを確かめる。
-     * 他の人と同じ人の 2026-06-01 の勤怠があるときに、テストから findAttendanceRecord() を呼び、同じ人と日付で勤怠を探して、同じ人の勤怠を返すかを見る。
-     *
-     * @return void 返す値はない
-     */
-    public function test_application_finds_same_day_record(): void
-    {
-        $user = User::factory()->create();
-        $otherUser = User::factory()->create();
-        AttendanceRecord::factory()->create(['user_id' => $otherUser->id, 'date' => '2026-06-01']);
-        $attendanceRecord = AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-06-01']);
-        $application = Application::factory()->create(['user_id' => $user->id, 'date' => '2026-06-01']);
-
-        $this->assertTrue($application->findAttendanceRecord()->is($attendanceRecord));
-    }
-
-    /**
-     * 同じ人の他の日（2026-05-31）の勤怠だけがあるなら、findAttendanceRecord() が null を返すことを確かめる。
-     * 同じ人の 2026-05-31 の勤怠だけがあるときに、テストから 2026-06-01 の申請の findAttendanceRecord() を呼び、同じ人と日付で勤怠を探して、null を返すかを見る。
-     *
-     * @return void 返す値はない
-     */
-    public function test_find_attendance_record_ignores_other_day_record(): void
-    {
-        $user = User::factory()->create();
-        AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-05-31']);
-        $application = Application::factory()->create(['user_id' => $user->id, 'date' => '2026-06-01']);
-
-        $this->assertNull($application->findAttendanceRecord());
-    }
-
-    /**
      * 申請の休憩を入りの遅い順に作っても、break_in が 12:00:00、15:00:00 の順で返ることを確かめる。
      * 申請の休憩を 15:00〜15:15、12:00〜13:00 の順に作ったときに、テストから proposalBreaks を読み、proposalBreaks() が break_in の昇順に並べるかを見る。
      *
@@ -270,52 +225,6 @@ class ApplicationTest extends TestCase
         $pendingTable = Str::between($response->getContent(), 'id="content1"', 'id="content2"');
         $this->assertMatchesRegularExpression('#<tr class="table__row">\s*<td class="table__description">\s*<p class="table__description--item">承認待ち</p>#', $pendingTable);
         $response->assertSee('href="'.url('/application/'.$application->id).'">詳細</a>', false);
-    }
-
-    /**
-     * 申請がないなら、管理者の申請一覧に申請の行が1つも出ないことを確かめる。
-     * 申請がないときに、管理者が GET /stamp_correction_request/list を開き、allForAdminList() が全員の申請を探して、200 で申請の行が1つも出ないかを見る。
-     *
-     * @return void 返す値はない
-     */
-    public function test_no_rows_are_shown_without_applications_for_admin(): void
-    {
-        $admin = User::factory()->create(['admin_status' => true]);
-
-        $response = $this->actingAs($admin)->get('/stamp_correction_request/list');
-
-        $response->assertOk();
-        $response->assertDontSee('table__description', false);
-    }
-
-    /**
-     * 2人の一般ユーザーの承認待ちと承認済みの申請があるなら、4つの申請が承認の状態ごとの表に出ることを確かめる。
-     * 2人の一般ユーザーに承認待ちと承認済みの申請が1つずつあるときに、管理者が GET /stamp_correction_request/list を開き、allForAdminList() が全員の申請を返して、200 で admin.admin-application-list を出し、各表に他の状態の文字が出ないかを見る。
-     *
-     * @return void 返す値はない
-     */
-    public function test_all_applications_are_shown(): void
-    {
-        $admin = User::factory()->create(['admin_status' => true]);
-        $user = User::factory()->create(['admin_status' => false]);
-        $otherUser = User::factory()->create(['admin_status' => false]);
-        Application::factory()->create(['user_id' => $user->id, 'comment' => '1人目の承認待ち']);
-        Application::factory()->create(['user_id' => $user->id, 'comment' => '1人目の承認済み', 'is_approved' => true]);
-        Application::factory()->create(['user_id' => $otherUser->id, 'comment' => '2人目の承認待ち']);
-        Application::factory()->create(['user_id' => $otherUser->id, 'comment' => '2人目の承認済み', 'is_approved' => true]);
-
-        $response = $this->actingAs($admin)->get('/stamp_correction_request/list');
-
-        $response->assertOk();
-        $response->assertViewIs('admin.admin-application-list');
-        $pendingTable = Str::between($response->getContent(), 'id="content1"', 'id="content2"');
-        $approvedTable = Str::after($response->getContent(), 'id="content2"');
-        $this->assertStringContainsString('1人目の承認待ち', $pendingTable);
-        $this->assertStringContainsString('2人目の承認待ち', $pendingTable);
-        $this->assertStringContainsString('1人目の承認済み', $approvedTable);
-        $this->assertStringContainsString('2人目の承認済み', $approvedTable);
-        $this->assertStringNotContainsString('承認済み', $pendingTable);
-        $this->assertStringNotContainsString('承認待ち', $approvedTable);
     }
 
     /**
@@ -582,6 +491,52 @@ class ApplicationTest extends TestCase
     }
 
     /**
+     * 申請がないなら、管理者の申請一覧に申請の行が1つも出ないことを確かめる。
+     * 申請がないときに、管理者が GET /stamp_correction_request/list を開き、allForAdminList() が全員の申請を探して、200 で申請の行が1つも出ないかを見る。
+     *
+     * @return void 返す値はない
+     */
+    public function test_no_rows_are_shown_without_applications_for_admin(): void
+    {
+        $admin = User::factory()->create(['admin_status' => true]);
+
+        $response = $this->actingAs($admin)->get('/stamp_correction_request/list');
+
+        $response->assertOk();
+        $response->assertDontSee('table__description', false);
+    }
+
+    /**
+     * 2人の一般ユーザーの承認待ちと承認済みの申請があるなら、4つの申請が承認の状態ごとの表に出ることを確かめる。
+     * 2人の一般ユーザーに承認待ちと承認済みの申請が1つずつあるときに、管理者が GET /stamp_correction_request/list を開き、allForAdminList() が全員の申請を返して、200 で admin.admin-application-list を出し、各表に他の状態の文字が出ないかを見る。
+     *
+     * @return void 返す値はない
+     */
+    public function test_all_applications_are_shown(): void
+    {
+        $admin = User::factory()->create(['admin_status' => true]);
+        $user = User::factory()->create(['admin_status' => false]);
+        $otherUser = User::factory()->create(['admin_status' => false]);
+        Application::factory()->create(['user_id' => $user->id, 'comment' => '1人目の承認待ち']);
+        Application::factory()->create(['user_id' => $user->id, 'comment' => '1人目の承認済み', 'is_approved' => true]);
+        Application::factory()->create(['user_id' => $otherUser->id, 'comment' => '2人目の承認待ち']);
+        Application::factory()->create(['user_id' => $otherUser->id, 'comment' => '2人目の承認済み', 'is_approved' => true]);
+
+        $response = $this->actingAs($admin)->get('/stamp_correction_request/list');
+
+        $response->assertOk();
+        $response->assertViewIs('admin.admin-application-list');
+        $pendingTable = Str::between($response->getContent(), 'id="content1"', 'id="content2"');
+        $approvedTable = Str::after($response->getContent(), 'id="content2"');
+        $this->assertStringContainsString('1人目の承認待ち', $pendingTable);
+        $this->assertStringContainsString('2人目の承認待ち', $pendingTable);
+        $this->assertStringContainsString('1人目の承認済み', $approvedTable);
+        $this->assertStringContainsString('2人目の承認済み', $approvedTable);
+        $this->assertStringNotContainsString('承認済み', $pendingTable);
+        $this->assertStringNotContainsString('承認待ち', $approvedTable);
+    }
+
+    /**
      * 管理者が承認した後なら、申請した人の承認済みの表にその申請が全部出ることを確かめる。
      * 自分の 2026-06-01 と 2026-06-02 の勤怠に勤怠詳細から備考「打刻の時刻を誤ったため」で修正を送って作った2件の申請に、管理者が POST /stamp_correction_request/approve/{id} を送った後に、一般ユーザーが 2026-06-05 に GET /stamp_correction_request/list を開き、approve() が申請を承認済みにして、200 で承認済みの表に「打刻の時刻を誤ったため」が出て、承認待ちの表に出ず、2件の申請（2026/06/01 と 2026/06/02）がどちらも承認済みの表に出て、承認待ちの表に出ないかを見る。
      *
@@ -787,6 +742,100 @@ class ApplicationTest extends TestCase
     }
 
     /**
+     * 申請の日（2026-06-01）の勤怠がないなら、findAttendanceRecord() が null を返すことを確かめる。
+     * 勤怠がないときに、テストから 2026-06-01 の申請の findAttendanceRecord() を呼び、同じ人と日付の勤怠を探して、null を返すかを見る。
+     *
+     * @return void 返す値はない
+     */
+    public function test_find_attendance_record_returns_null_without_record(): void
+    {
+        $application = Application::factory()->create(['date' => '2026-06-01']);
+
+        $this->assertNull($application->findAttendanceRecord());
+    }
+
+    /**
+     * 他の人の同じ日の勤怠を先に作っても、同じ人と日付の勤怠を返すことを確かめる。
+     * 他の人と同じ人の 2026-06-01 の勤怠があるときに、テストから findAttendanceRecord() を呼び、同じ人と日付で勤怠を探して、同じ人の勤怠を返すかを見る。
+     *
+     * @return void 返す値はない
+     */
+    public function test_application_finds_same_day_record(): void
+    {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+        AttendanceRecord::factory()->create(['user_id' => $otherUser->id, 'date' => '2026-06-01']);
+        $attendanceRecord = AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-06-01']);
+        $application = Application::factory()->create(['user_id' => $user->id, 'date' => '2026-06-01']);
+
+        $this->assertTrue($application->findAttendanceRecord()->is($attendanceRecord));
+    }
+
+    /**
+     * 同じ人の他の日（2026-05-31）の勤怠だけがあるなら、findAttendanceRecord() が null を返すことを確かめる。
+     * 同じ人の 2026-05-31 の勤怠だけがあるときに、テストから 2026-06-01 の申請の findAttendanceRecord() を呼び、同じ人と日付で勤怠を探して、null を返すかを見る。
+     *
+     * @return void 返す値はない
+     */
+    public function test_find_attendance_record_ignores_other_day_record(): void
+    {
+        $user = User::factory()->create();
+        AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-05-31']);
+        $application = Application::factory()->create(['user_id' => $user->id, 'date' => '2026-06-01']);
+
+        $this->assertNull($application->findAttendanceRecord());
+    }
+
+    /**
+     * 申請の date が 2026-06-01 なら、new_date が 2026-06-01 の Carbon になることを確かめる。
+     * テストから date が 2026-06-01 の申請の new_date を読み、newDate() が date を Carbon にして、2026-06-01 を返すかを見る。
+     *
+     * @return void 返す値はない
+     */
+    public function test_new_date_is_carbon_of_date(): void
+    {
+        $application = Application::factory()->create(['date' => '2026-06-01']);
+
+        $this->assertInstanceOf(Carbon::class, $application->new_date);
+        $this->assertSame('2026-06-01', $application->new_date->toDateString());
+    }
+
+    /**
+     * 申請の date が 2026-06-01 なら、管理者の申請詳細に「2026年」「6月1日」が出ることを確かめる。
+     * 一般ユーザーの承認待ちの申請があるときに、管理者が GET /stamp_correction_request/approve/{id} を開き、newDate() が date を Carbon にして、200 で admin.admin-application-detail に名前、申請の値、「承認」のボタン、送り先が出るかを見る。
+     *
+     * @return void 返す値はない
+     */
+    public function test_pending_application_is_shown_for_admin(): void
+    {
+        $admin = User::factory()->create(['admin_status' => true]);
+        $user = User::factory()->create(['admin_status' => false, 'name' => '山田太郎']);
+        $application = Application::factory()->create([
+            'user_id' => $user->id,
+            'date' => '2026-06-01',
+            'new_clock_in' => '08:30:00',
+            'new_clock_out' => '18:30:00',
+            'comment' => '打刻の時刻を誤ったため',
+        ]);
+        ProposalBreak::factory()->create(['application_id' => $application->id, 'break_in' => '12:30:00', 'break_out' => '13:30:00']);
+
+        $response = $this->actingAs($admin)->get('/stamp_correction_request/approve/'.$application->id);
+
+        $response->assertOk();
+        $response->assertViewIs('admin.admin-application-detail');
+        $response->assertSee('value="山田太郎"', false);
+        $response->assertSee('value="2026年"', false);
+        $response->assertSee('value="6月1日"', false);
+        $response->assertSee('value="08:30"', false);
+        $response->assertSee('value="18:30"', false);
+        $response->assertSee('value="12:30"', false);
+        $response->assertSee('value="13:30"', false);
+        $response->assertSee('打刻の時刻を誤ったため');
+        $response->assertSee('type="submit">承認</button>', false);
+        $response->assertSee('action="'.url('/stamp_correction_request/approve/'.$application->id).'"', false);
+    }
+
+    /**
      * 申請の is_approved が true なら、承認済みの表に「承認済み」とその申請が出ることを確かめる。
      * 「山田太郎」の承認済みの申請（2026-06-01、備考「承認された申請」、created_at 2026-06-02 10:00）があるときに、一般ユーザーが GET /stamp_correction_request/list を開き、approvalStatus() が「承認済み」を返して、200 で承認済みの表に「承認済み」と備考「承認された申請」が出て、承認済みの表に状態、名前、対象日、申請理由、申請日、文字「詳細」の url('/application/{id}') の絶対の URL のリンクがこの順に出るかを見る。
      *
@@ -857,55 +906,6 @@ class ApplicationTest extends TestCase
         $application = Application::factory()->create(['is_approved' => true]);
 
         $this->assertSame('承認済み', $application->approval_status);
-    }
-
-    /**
-     * 申請の date が 2026-06-01 なら、new_date が 2026-06-01 の Carbon になることを確かめる。
-     * テストから date が 2026-06-01 の申請の new_date を読み、newDate() が date を Carbon にして、2026-06-01 を返すかを見る。
-     *
-     * @return void 返す値はない
-     */
-    public function test_new_date_is_carbon_of_date(): void
-    {
-        $application = Application::factory()->create(['date' => '2026-06-01']);
-
-        $this->assertInstanceOf(Carbon::class, $application->new_date);
-        $this->assertSame('2026-06-01', $application->new_date->toDateString());
-    }
-
-    /**
-     * 申請の date が 2026-06-01 なら、管理者の申請詳細に「2026年」「6月1日」が出ることを確かめる。
-     * 一般ユーザーの承認待ちの申請があるときに、管理者が GET /stamp_correction_request/approve/{id} を開き、newDate() が date を Carbon にして、200 で admin.admin-application-detail に名前、申請の値、「承認」のボタン、送り先が出るかを見る。
-     *
-     * @return void 返す値はない
-     */
-    public function test_pending_application_is_shown_for_admin(): void
-    {
-        $admin = User::factory()->create(['admin_status' => true]);
-        $user = User::factory()->create(['admin_status' => false, 'name' => '山田太郎']);
-        $application = Application::factory()->create([
-            'user_id' => $user->id,
-            'date' => '2026-06-01',
-            'new_clock_in' => '08:30:00',
-            'new_clock_out' => '18:30:00',
-            'comment' => '打刻の時刻を誤ったため',
-        ]);
-        ProposalBreak::factory()->create(['application_id' => $application->id, 'break_in' => '12:30:00', 'break_out' => '13:30:00']);
-
-        $response = $this->actingAs($admin)->get('/stamp_correction_request/approve/'.$application->id);
-
-        $response->assertOk();
-        $response->assertViewIs('admin.admin-application-detail');
-        $response->assertSee('value="山田太郎"', false);
-        $response->assertSee('value="2026年"', false);
-        $response->assertSee('value="6月1日"', false);
-        $response->assertSee('value="08:30"', false);
-        $response->assertSee('value="18:30"', false);
-        $response->assertSee('value="12:30"', false);
-        $response->assertSee('value="13:30"', false);
-        $response->assertSee('打刻の時刻を誤ったため');
-        $response->assertSee('type="submit">承認</button>', false);
-        $response->assertSee('action="'.url('/stamp_correction_request/approve/'.$application->id).'"', false);
     }
 
     /**

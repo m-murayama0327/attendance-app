@@ -332,6 +332,100 @@ class AttendanceControllerTest extends TestCase
     }
 
     /**
+     * その日のその人の勤怠があるなら、/attendance/{その勤怠の id} に移ることを確かめる。
+     * 一般ユーザーの 2026-06-02 の勤怠があるときに、管理者が GET /admin/attendance/staff/{id}/date/2026-06-02 を送り、showDate() がその勤怠を見つけて、その勤怠の詳細に移るかを見る。
+     *
+     * @return void 返す値はない
+     */
+    public function test_day_with_record_redirects_to_record(): void
+    {
+        $admin = User::factory()->create(['admin_status' => true]);
+        $user = User::factory()->create(['admin_status' => false]);
+        $this->travelTo(Carbon::parse('2026-06-03 10:00:00'));
+        $attendanceRecord = AttendanceRecord::factory()->create([
+            'user_id' => $user->id,
+            'date' => '2026-06-02',
+        ]);
+
+        $response = $this->actingAs($admin)->get('/admin/attendance/staff/'.$user->id.'/date/2026-06-02');
+
+        $response->assertRedirect('/attendance/'.$attendanceRecord->id);
+    }
+
+    /**
+     * 勤怠の承認待ちの申請があっても、勤怠の clock_in が 08:30:00 に変わり、申請は承認待ちのままであることを確かめる。
+     * 一般ユーザーの勤怠（09:00〜18:00）に承認待ちの申請があるときに、管理者が POST /attendance/{id} で出勤 08:30 などを送り、update() が書き換えて、/attendance/{id} に移り、clock_in が 08:30:00 になり、申請が承認待ちのままかを見る。
+     *
+     * @return void 返す値はない
+     */
+    public function test_pending_record_can_be_updated(): void
+    {
+        $admin = User::factory()->create(['admin_status' => true]);
+        $user = User::factory()->create(['admin_status' => false]);
+        $attendanceRecord = AttendanceRecord::factory()->create([
+            'user_id' => $user->id,
+            'date' => '2026-06-01',
+            'clock_in' => '09:00:00',
+            'clock_out' => '18:00:00',
+        ]);
+        $application = Application::factory()->create([
+            'user_id' => $user->id,
+            'date' => '2026-06-01',
+        ]);
+
+        $response = $this->actingAs($admin)->post('/attendance/'.$attendanceRecord->id, [
+            'new_clock_in' => '08:30',
+            'new_clock_out' => '18:00',
+            'new_break_in' => ['12:00'],
+            'new_break_out' => ['13:00'],
+            'comment' => '打刻の時刻を誤ったため',
+        ]);
+
+        $response->assertRedirect('/attendance/'.$attendanceRecord->id);
+        $this->assertDatabaseHas('attendance_records', [
+            'id' => $attendanceRecord->id,
+            'clock_in' => '08:30:00',
+        ]);
+        $this->assertDatabaseHas('applications', [
+            'id' => $application->id,
+            'is_approved' => false,
+        ]);
+    }
+
+    /**
+     * その日のその人の勤怠があるなら、勤怠は1件のままで 09:00〜18:00 から変わらないことを確かめる。
+     * 一般ユーザーの 2026-06-02 の勤怠（09:00〜18:00）があるときに、管理者が POST /admin/attendance/staff/{id}/date/2026-06-02 で出勤 08:00 などを送り、updateDate() が書き換えずに、/attendance/{id} に移り、勤怠が1件のままで変わらないかを見る。
+     *
+     * @return void 返す値はない
+     */
+    public function test_admin_does_not_overwrite_existing_record(): void
+    {
+        $admin = User::factory()->create(['admin_status' => true]);
+        $user = User::factory()->create(['admin_status' => false]);
+        $this->travelTo(Carbon::parse('2026-06-03 10:00:00'));
+        $attendanceRecord = AttendanceRecord::factory()->create([
+            'user_id' => $user->id,
+            'date' => '2026-06-02',
+            'clock_in' => '09:00:00',
+            'clock_out' => '18:00:00',
+        ]);
+
+        $response = $this->actingAs($admin)->post('/admin/attendance/staff/'.$user->id.'/date/2026-06-02', [
+            'new_clock_in' => '08:00',
+            'new_clock_out' => '17:00',
+            'comment' => '打刻の時刻を誤ったため',
+        ]);
+
+        $response->assertRedirect('/attendance/'.$attendanceRecord->id);
+        $this->assertDatabaseCount('attendance_records', 1);
+        $this->assertDatabaseHas('attendance_records', [
+            'id' => $attendanceRecord->id,
+            'clock_in' => '09:00:00',
+            'clock_out' => '18:00:00',
+        ]);
+    }
+
+    /**
      * 勤怠の承認待ちの申請があっても、読み取り専用にならずに修正のフォームが出ることを確かめる。
      * 一般ユーザーの勤怠に承認待ちの申請があるときに、管理者が GET /attendance/{id} を送り、renderDetail() が申請を見ずに、200 で admin.admin-detail が返り、修正のフォームが出て、承認待ちの文が出ないかを見る。
      *
@@ -396,27 +490,6 @@ class AttendanceControllerTest extends TestCase
         $response->assertSeeInOrder(['name="new_break_in[1]"', '休憩時間が不適切な値です', 'name="new_break_in[2]"'], false);
         $response->assertSee('name="new_break_in[2]" value=""', false);
         $response->assertDontSee('name="new_break_in[3]"', false);
-    }
-
-    /**
-     * その日のその人の勤怠があるなら、/attendance/{その勤怠の id} に移ることを確かめる。
-     * 一般ユーザーの 2026-06-02 の勤怠があるときに、管理者が GET /admin/attendance/staff/{id}/date/2026-06-02 を送り、showDate() がその勤怠を見つけて、その勤怠の詳細に移るかを見る。
-     *
-     * @return void 返す値はない
-     */
-    public function test_day_with_record_redirects_to_record(): void
-    {
-        $admin = User::factory()->create(['admin_status' => true]);
-        $user = User::factory()->create(['admin_status' => false]);
-        $this->travelTo(Carbon::parse('2026-06-03 10:00:00'));
-        $attendanceRecord = AttendanceRecord::factory()->create([
-            'user_id' => $user->id,
-            'date' => '2026-06-02',
-        ]);
-
-        $response = $this->actingAs($admin)->get('/admin/attendance/staff/'.$user->id.'/date/2026-06-02');
-
-        $response->assertRedirect('/attendance/'.$attendanceRecord->id);
     }
 
     /**
@@ -544,78 +617,5 @@ class AttendanceControllerTest extends TestCase
             && $detail['clock_out'] === null
             && $detail['breaks'] === []
             && $detail['comment'] === null);
-    }
-
-    /**
-     * 勤怠の承認待ちの申請があっても、勤怠の clock_in が 08:30:00 に変わり、申請は承認待ちのままであることを確かめる。
-     * 一般ユーザーの勤怠（09:00〜18:00）に承認待ちの申請があるときに、管理者が POST /attendance/{id} で出勤 08:30 などを送り、update() が書き換えて、/attendance/{id} に移り、clock_in が 08:30:00 になり、申請が承認待ちのままかを見る。
-     *
-     * @return void 返す値はない
-     */
-    public function test_pending_record_can_be_updated(): void
-    {
-        $admin = User::factory()->create(['admin_status' => true]);
-        $user = User::factory()->create(['admin_status' => false]);
-        $attendanceRecord = AttendanceRecord::factory()->create([
-            'user_id' => $user->id,
-            'date' => '2026-06-01',
-            'clock_in' => '09:00:00',
-            'clock_out' => '18:00:00',
-        ]);
-        $application = Application::factory()->create([
-            'user_id' => $user->id,
-            'date' => '2026-06-01',
-        ]);
-
-        $response = $this->actingAs($admin)->post('/attendance/'.$attendanceRecord->id, [
-            'new_clock_in' => '08:30',
-            'new_clock_out' => '18:00',
-            'new_break_in' => ['12:00'],
-            'new_break_out' => ['13:00'],
-            'comment' => '打刻の時刻を誤ったため',
-        ]);
-
-        $response->assertRedirect('/attendance/'.$attendanceRecord->id);
-        $this->assertDatabaseHas('attendance_records', [
-            'id' => $attendanceRecord->id,
-            'clock_in' => '08:30:00',
-        ]);
-        $this->assertDatabaseHas('applications', [
-            'id' => $application->id,
-            'is_approved' => false,
-        ]);
-    }
-
-    /**
-     * その日のその人の勤怠があるなら、勤怠は1件のままで 09:00〜18:00 から変わらないことを確かめる。
-     * 一般ユーザーの 2026-06-02 の勤怠（09:00〜18:00）があるときに、管理者が POST /admin/attendance/staff/{id}/date/2026-06-02 で出勤 08:00 などを送り、updateDate() が書き換えずに、/attendance/{id} に移り、勤怠が1件のままで変わらないかを見る。
-     *
-     * @return void 返す値はない
-     */
-    public function test_admin_does_not_overwrite_existing_record(): void
-    {
-        $admin = User::factory()->create(['admin_status' => true]);
-        $user = User::factory()->create(['admin_status' => false]);
-        $this->travelTo(Carbon::parse('2026-06-03 10:00:00'));
-        $attendanceRecord = AttendanceRecord::factory()->create([
-            'user_id' => $user->id,
-            'date' => '2026-06-02',
-            'clock_in' => '09:00:00',
-            'clock_out' => '18:00:00',
-        ]);
-
-        $response = $this->actingAs($admin)->post('/admin/attendance/staff/'.$user->id.'/date/2026-06-02', [
-            'new_clock_in' => '08:00',
-            'new_clock_out' => '17:00',
-            'comment' => '打刻の時刻を誤ったため',
-        ]);
-
-        $response->assertRedirect('/attendance/'.$attendanceRecord->id);
-        $this->assertDatabaseCount('attendance_records', 1);
-        $this->assertDatabaseHas('attendance_records', [
-            'id' => $attendanceRecord->id,
-            'clock_in' => '09:00:00',
-            'clock_out' => '18:00:00',
-        ]);
     }
 }

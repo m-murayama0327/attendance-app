@@ -14,6 +14,36 @@ class TimeFormatTest extends TestCase
     use RefreshDatabase;
 
     /**
+     * 日付が 2026-06-01 なら、勤怠詳細に「2026年」と「6月1日」を出すことを確かめる。
+     * 一般ユーザーが自分の 2026-06-01 の勤怠（09:00〜18:00、備考 在宅勤務のため）を GET /attendance/{id} で開き、toDetailDate() が日付を分けて、200 で user.user-detail に「2026年」「6月1日」と名前、時刻、備考、送り先が出るかを見る。
+     *
+     * @return void 返す値はない
+     */
+    public function test_detail_values_are_shown(): void
+    {
+        $user = User::factory()->create(['admin_status' => false, 'name' => '山田太郎']);
+        $attendanceRecord = AttendanceRecord::factory()->create([
+            'user_id' => $user->id,
+            'date' => '2026-06-01',
+            'clock_in' => '09:00:00',
+            'clock_out' => '18:00:00',
+            'comment' => '在宅勤務のため',
+        ]);
+
+        $response = $this->actingAs($user)->get('/attendance/'.$attendanceRecord->id);
+
+        $response->assertOk();
+        $response->assertViewIs('user.user-detail');
+        $response->assertSee('value="2026年"', false);
+        $response->assertSee('value="6月1日"', false);
+        $response->assertSee('value="山田太郎"', false);
+        $response->assertSee('name="new_clock_in" value="09:00"', false);
+        $response->assertSee('name="new_clock_out" value="18:00"', false);
+        $response->assertSee('在宅勤務のため');
+        $response->assertSee('action="'.url('/attendance/'.$attendanceRecord->id).'"', false);
+    }
+
+    /**
      * 今日の勤怠の退勤が null なら、勤怠一覧の今日の行の clock_out が null になり、画面の今日の行の退勤、休憩、合計の欄が空で出ることを確かめる。
      * 09:00 出勤で退勤なしの今日の勤怠があるときに、一般ユーザーが GET /attendance/list を開き、toHourMinute() が null をそのまま返して、今日の行の clock_out と total_time が null で、画面の 06/15 の行で、出勤 09:00 の後の退勤、休憩、合計の欄が空で出るかを見る。
      *
@@ -64,35 +94,5 @@ class TimeFormatTest extends TestCase
         $response->assertSee('name="new_clock_out" value=""', false);
         $response->assertSee('name="new_break_in[0]" value="12:00"', false);
         $response->assertSee('name="new_break_out[0]" value=""', false);
-    }
-
-    /**
-     * 日付が 2026-06-01 なら、勤怠詳細に「2026年」と「6月1日」を出すことを確かめる。
-     * 一般ユーザーが自分の 2026-06-01 の勤怠（09:00〜18:00、備考 在宅勤務のため）を GET /attendance/{id} で開き、toDetailDate() が日付を分けて、200 で user.user-detail に「2026年」「6月1日」と名前、時刻、備考、送り先が出るかを見る。
-     *
-     * @return void 返す値はない
-     */
-    public function test_detail_values_are_shown(): void
-    {
-        $user = User::factory()->create(['admin_status' => false, 'name' => '山田太郎']);
-        $attendanceRecord = AttendanceRecord::factory()->create([
-            'user_id' => $user->id,
-            'date' => '2026-06-01',
-            'clock_in' => '09:00:00',
-            'clock_out' => '18:00:00',
-            'comment' => '在宅勤務のため',
-        ]);
-
-        $response = $this->actingAs($user)->get('/attendance/'.$attendanceRecord->id);
-
-        $response->assertOk();
-        $response->assertViewIs('user.user-detail');
-        $response->assertSee('value="2026年"', false);
-        $response->assertSee('value="6月1日"', false);
-        $response->assertSee('value="山田太郎"', false);
-        $response->assertSee('name="new_clock_in" value="09:00"', false);
-        $response->assertSee('name="new_clock_out" value="18:00"', false);
-        $response->assertSee('在宅勤務のため');
-        $response->assertSee('action="'.url('/attendance/'.$attendanceRecord->id).'"', false);
     }
 }

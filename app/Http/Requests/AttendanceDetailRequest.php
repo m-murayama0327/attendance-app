@@ -41,6 +41,33 @@ class AttendanceDetailRequest extends FormRequest
     }
 
     /**
+     * 入力の決まりに反したときの文言を返す。文言は要件の修正申請の文言を使い、要件にない場合は自分で決めた文言にする。
+     *
+     * @return array<string, string> 決まりごとの文言
+     */
+    public function messages(): array
+    {
+        return [
+            'new_clock_in.required' => '出勤時間を入力してください',
+            'new_clock_out.required' => '退勤時間を入力してください',
+            'new_clock_in.date_format' => '出勤時間もしくは退勤時間が不適切な値です',
+            'new_clock_out.date_format' => '出勤時間もしくは退勤時間が不適切な値です',
+            'new_clock_out.after' => '出勤時間もしくは退勤時間が不適切な値です',
+            'new_break_in.*.date_format' => '休憩時間が不適切な値です',
+            'new_break_in.*.required_with' => '休憩時間が不適切な値です',
+            'new_break_out.*.required_with' => '休憩時間が不適切な値です',
+            'new_break_in.*.after_or_equal' => '休憩時間が不適切な値です',
+            'new_break_in.*.before_or_equal' => '休憩時間が不適切な値です',
+            'new_break_out.*.date_format' => '休憩時間が不適切な値です',
+            'new_break_out.*.after' => '休憩時間が不適切な値です',
+            'new_break_out.*.before_or_equal' => '休憩時間もしくは退勤時間が不適切な値です',
+            'comment.required' => '備考を記入してください',
+            'comment.string' => '備考が不適切な値です',
+            'comment.max' => '備考は'.AttendanceRecord::COMMENT_MAX_LENGTH.'文字以内で入力してください',
+        ];
+    }
+
+    /**
      * rules() の決まりで確かめた後に、休憩どうしが重なっていないかを確かめる。
      * 休憩の項目と出勤、退勤にエラーがあるときは、形の誤った値で比べて誤ったエラーを重ねないよう、比べない。
      *
@@ -71,32 +98,5 @@ class AttendanceDetailRequest extends FormRequest
                 $latestOut = max($latestOut ?? $break['out'], $break['out']);
             }
         });
-    }
-
-    /**
-     * 入力の決まりに反したときの文言を返す。文言は要件の修正申請の文言を使い、要件にない場合は自分で決めた文言にする。
-     *
-     * @return array<string, string> 決まりごとの文言
-     */
-    public function messages(): array
-    {
-        return [
-            'new_clock_in.required' => '出勤時間を入力してください',
-            'new_clock_out.required' => '退勤時間を入力してください',
-            'new_clock_in.date_format' => '出勤時間もしくは退勤時間が不適切な値です',
-            'new_clock_out.date_format' => '出勤時間もしくは退勤時間が不適切な値です',
-            'new_clock_out.after' => '出勤時間もしくは退勤時間が不適切な値です',
-            'new_break_in.*.date_format' => '休憩時間が不適切な値です',
-            'new_break_in.*.required_with' => '休憩時間が不適切な値です',
-            'new_break_out.*.required_with' => '休憩時間が不適切な値です',
-            'new_break_in.*.after_or_equal' => '休憩時間が不適切な値です',
-            'new_break_in.*.before_or_equal' => '休憩時間が不適切な値です',
-            'new_break_out.*.date_format' => '休憩時間が不適切な値です',
-            'new_break_out.*.after' => '休憩時間が不適切な値です',
-            'new_break_out.*.before_or_equal' => '休憩時間もしくは退勤時間が不適切な値です',
-            'comment.required' => '備考を記入してください',
-            'comment.string' => '備考が不適切な値です',
-            'comment.max' => '備考は'.AttendanceRecord::COMMENT_MAX_LENGTH.'文字以内で入力してください',
-        ];
     }
 }
