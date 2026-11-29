@@ -209,10 +209,10 @@ class ApplicationTest extends TestCase
         $response = $this->actingAs($user)->get('/stamp_correction_request/list');
 
         $response->assertSee('2026/06/02');
-        $response->assertSeeInOrder(['山田太郎', '2026/06/01', '打刻の時刻を誤ったため', '2026/06/02', url('/application/'.$application->id)], false);
         $response->assertSee('<h1 class="content__header--item">申請一覧</h1>', false);
         $response->assertSeeInOrder(['for="tab1">承認待ち</label>', 'for="tab2">承認済み</label>'], false);
         $response->assertSee('id="tab1" type="radio" name="tab_item" checked>', false);
+        $response->assertSeeInOrder(['山田太郎', '2026/06/01', '打刻の時刻を誤ったため', '2026/06/02', url('/application/'.$application->id)], false);
         $headers = [
             '<p class="table__header--item">状態</p>',
             '<p class="table__header--item">名前</p>',
@@ -255,7 +255,6 @@ class ApplicationTest extends TestCase
         $response = $this->actingAs($user)->get('/application/'.$application->id);
 
         $response->assertOk();
-        $response->assertViewIs('user.user-detail');
         $response->assertSee('value="08:30"', false);
         $response->assertSee('value="18:30"', false);
         $response->assertSee('value="12:30"', false);
@@ -265,6 +264,7 @@ class ApplicationTest extends TestCase
         $response->assertDontSee('value="18:00"', false);
         $response->assertDontSee('value="12:00"', false);
         $response->assertDontSee('value="13:00"', false);
+        $response->assertViewIs('user.user-detail');
         $response->assertSee('value="山田太郎"', false);
         $response->assertSee('value="2026年"', false);
         $response->assertSee('value="6月1日"', false);
@@ -379,12 +379,12 @@ class ApplicationTest extends TestCase
         $response = $this->actingAs($admin)->get('/stamp_correction_request/approve/'.$application->id);
 
         $response->assertOk();
-        $response->assertViewIs('admin.admin-application-detail');
         $response->assertSee('value="08:30"', false);
         $response->assertSee('value="18:30"', false);
         $response->assertSee('value="12:00"', false);
         $response->assertSee('value="13:00"', false);
         $response->assertSee('打刻の時刻を誤ったため');
+        $response->assertViewIs('admin.admin-application-detail');
         $response->assertSee('value="山田太郎"', false);
         $response->assertSee('value="2026年"', false);
         $response->assertSee('value="6月1日"', false);
@@ -822,10 +822,10 @@ class ApplicationTest extends TestCase
         $response = $this->actingAs($admin)->get('/stamp_correction_request/approve/'.$application->id);
 
         $response->assertOk();
-        $response->assertViewIs('admin.admin-application-detail');
-        $response->assertSee('value="山田太郎"', false);
         $response->assertSee('value="2026年"', false);
         $response->assertSee('value="6月1日"', false);
+        $response->assertViewIs('admin.admin-application-detail');
+        $response->assertSee('value="山田太郎"', false);
         $response->assertSee('value="08:30"', false);
         $response->assertSee('value="18:30"', false);
         $response->assertSee('value="12:30"', false);

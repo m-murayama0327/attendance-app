@@ -108,10 +108,10 @@ class AttendanceControllerTest extends TestCase
         $response = $this->actingAs($admin)->get('/admin/attendance/list');
 
         $response->assertOk();
-        $response->assertViewIs('admin.admin-attendance-list');
         $response->assertSeeInOrder(['山田 太郎', '09:00', '18:00']);
         $response->assertDontSee('07:15');
         $response->assertDontSee('16:45');
+        $response->assertViewIs('admin.admin-attendance-list');
     }
 
     /**
@@ -447,9 +447,9 @@ class AttendanceControllerTest extends TestCase
         $response = $this->actingAs($admin)->get('/attendance/'.$attendanceRecord->id);
 
         $response->assertOk();
-        $response->assertViewIs('admin.admin-detail');
         $response->assertSee('name="new_clock_in"', false);
         $response->assertDontSee('承認待ちのため修正はできません。');
+        $response->assertViewIs('admin.admin-detail');
     }
 
     /**
@@ -485,11 +485,11 @@ class AttendanceControllerTest extends TestCase
         $response = $this->actingAs($admin)->get('/attendance/'.$attendanceRecord->id);
 
         $response->assertOk();
-        $response->assertViewIs('admin.admin-detail');
         $response->assertSee('value="10:00"', false);
         $response->assertSeeInOrder(['name="new_break_in[1]"', '休憩時間が不適切な値です', 'name="new_break_in[2]"'], false);
         $response->assertSee('name="new_break_in[2]" value=""', false);
         $response->assertDontSee('name="new_break_in[3]"', false);
+        $response->assertViewIs('admin.admin-detail');
     }
 
     /**
@@ -507,9 +507,9 @@ class AttendanceControllerTest extends TestCase
         $response = $this->actingAs($admin)->get('/admin/attendance/staff/'.$user->id.'/date/2026-06-02');
 
         $response->assertOk();
-        $response->assertSee('山田 太郎');
-        $response->assertSee('action="'.url('/admin/attendance/staff/'.$user->id.'/date/2026-06-02').'"', false);
         $response->assertViewIs('admin.admin-detail');
+        $response->assertSee('action="'.url('/admin/attendance/staff/'.$user->id.'/date/2026-06-02').'"', false);
+        $response->assertSee('山田 太郎');
         $this->assertMatchesRegularExpression('#name="new_clock_in"\s+value=""#', $response->getContent());
         $this->assertMatchesRegularExpression('#name="new_clock_out"\s+value=""#', $response->getContent());
         $response->assertSee('name="comment" id="comment"></textarea>', false);

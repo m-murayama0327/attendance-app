@@ -126,6 +126,13 @@ class UserTest extends TestCase
 
         $response->assertOk();
         $response->assertDontSee('管理者太郎');
+        $response->assertViewIs('admin.staff-list');
+        $response->assertSeeInOrder([
+            '<h1 class="content__header--item">スタッフ一覧</h1>',
+            '<p class="table__header--item">名前</p>',
+            '<p class="table__header--item">メールアドレス</p>',
+            '<p class="table__header--item">月次勤怠</p>',
+        ], false);
         $response->assertSeeInOrder([
             '山田太郎',
             'yamada@example.com',
@@ -133,13 +140,6 @@ class UserTest extends TestCase
             '佐藤花子',
             'sato@example.com',
             url('/admin/attendance/staff/'.$otherUser->id),
-        ], false);
-        $response->assertViewIs('admin.staff-list');
-        $response->assertSeeInOrder([
-            '<h1 class="content__header--item">スタッフ一覧</h1>',
-            '<p class="table__header--item">名前</p>',
-            '<p class="table__header--item">メールアドレス</p>',
-            '<p class="table__header--item">月次勤怠</p>',
         ], false);
         $response->assertSee('href="'.url('/admin/attendance/staff/'.$user->id).'">詳細</a>', false);
         $response->assertSee('href="'.url('/admin/attendance/staff/'.$otherUser->id).'">詳細</a>', false);
@@ -178,8 +178,8 @@ class UserTest extends TestCase
         $response = $this->actingAs($admin)->get('/admin/attendance/list');
 
         $response->assertOk();
-        $response->assertViewIs('admin.admin-attendance-list');
         $response->assertSeeInOrder(['わたなべ', 'あおき']);
+        $response->assertViewIs('admin.admin-attendance-list');
     }
 
     /**

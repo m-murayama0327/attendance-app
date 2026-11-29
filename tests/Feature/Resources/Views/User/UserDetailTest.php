@@ -29,13 +29,13 @@ class UserDetailTest extends TestCase
         $response = $this->actingAs($user)->get('/attendance/'.$attendanceRecord->id);
 
         $response->assertOk();
-        $response->assertSee('action="'.url('/attendance/'.$attendanceRecord->id).'"', false);
         $response->assertSeeInOrder(['勤怠詳細', '名前', '日付', '出勤・退勤', '休憩', '備考', '修正']);
-        $this->assertMatchesRegularExpression('#<label class="form__header">休憩</label>\s*<div class="form__input-group">\s*<input class="form__input" type="text" name="new_break_in\[0\]" value="">#', $response->getContent());
-        $response->assertDontSee('休憩2');
+        $response->assertSee('action="'.url('/attendance/'.$attendanceRecord->id).'"', false);
         $this->assertMatchesRegularExpression('#name="name" value="[^"]*"\s+readonly>#', $response->getContent());
         $response->assertSee('type="text" value="2026年" readonly>', false);
         $response->assertSee('name="new_date" value="6月1日" readonly>', false);
+        $this->assertMatchesRegularExpression('#<label class="form__header">休憩</label>\s*<div class="form__input-group">\s*<input class="form__input" type="text" name="new_break_in\[0\]" value="">#', $response->getContent());
+        $response->assertDontSee('休憩2');
         $response->assertViewIs('user.user-detail');
     }
 
@@ -74,8 +74,6 @@ class UserDetailTest extends TestCase
         $response = $this->actingAs($user)->get('/application/'.$application->id);
 
         $response->assertOk();
-        $response->assertSee('承認待ちのため修正はできません。');
-        $response->assertDontSee('承認済みの申請です。');
         $response->assertSeeInOrder(['勤怠詳細', '名前', '日付', '出勤・退勤', '備考']);
         $response->assertDontSee('<label class="form__header">休憩</label>', false);
         $this->assertMatchesRegularExpression('#form__input--name readonly" type="text" value="[^"]*"\s+readonly>#', $response->getContent());
@@ -84,6 +82,8 @@ class UserDetailTest extends TestCase
         $response->assertSee('class="form__input readonly" type="text" value="08:30" readonly>', false);
         $response->assertSee('class="form__input readonly" type="text" value="18:30" readonly>', false);
         $response->assertSee('<textarea class="form__textarea readonly" readonly>', false);
+        $response->assertSee('承認待ちのため修正はできません。');
+        $response->assertDontSee('承認済みの申請です。');
     }
 
     /**

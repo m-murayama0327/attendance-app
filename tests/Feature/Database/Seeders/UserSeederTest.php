@@ -27,8 +27,8 @@ class UserSeederTest extends TestCase
             ['user1@example.com', 'user2@example.com', 'user3@example.com', 'user4@example.com', 'user5@example.com', 'user6@example.com', 'user7@example.com'],
             $users->pluck('email')->all()
         );
-        $this->assertTrue($users->every(fn (User $user): bool => Hash::check('password', $user->password)));
         $this->assertTrue($users->every(fn (User $user): bool => $user->email_verified_at !== null));
+        $this->assertTrue($users->every(fn (User $user): bool => Hash::check('password', $user->password)));
         $this->assertSame(['user3@example.com'], $users->where('admin_status', true)->pluck('email')->values()->all());
         $this->assertSame(
             ['西 伶奈', '山田 太郎', '増田 一世', '山本 敬吉', '秋田 朋美', '中西 教夫'],

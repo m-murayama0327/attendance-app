@@ -20,9 +20,9 @@ class RegisterTest extends TestCase
         $response = $this->get('/register');
 
         $response->assertOk();
+        $response->assertSeeInOrder(['会員登録', '名前', 'メールアドレス', 'パスワード', 'パスワード確認', '登録する', 'ログインはこちら']);
         $response->assertSee('action="/register"', false);
         $response->assertSee('<form class="form" action="/register" method="post" novalidate>', false);
-        $response->assertSeeInOrder(['会員登録', '名前', 'メールアドレス', 'パスワード', 'パスワード確認', '登録する', 'ログインはこちら']);
         $response->assertSee('name="name" value=""', false);
         $response->assertSee('name="email" value=""', false);
         $response->assertSee('id="password" type="password"', false);

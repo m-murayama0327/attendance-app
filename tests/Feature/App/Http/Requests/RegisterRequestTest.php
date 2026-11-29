@@ -38,11 +38,11 @@ class RegisterRequestTest extends TestCase
         $response = $this->postRegister(['admin_status' => 1]);
 
         $response->assertRedirect('/attendance');
-        $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseHas('users', [
             'email' => 'yamada@example.com',
             'admin_status' => false,
         ]);
+        $this->assertDatabaseCount('users', 1);
     }
 
     /**
@@ -55,8 +55,8 @@ class RegisterRequestTest extends TestCase
     {
         $response = $this->postRegister(['name' => str_repeat('あ', 255)]);
 
-        $response->assertSessionHasNoErrors();
         $response->assertRedirect('/attendance');
+        $response->assertSessionHasNoErrors();
         $this->assertDatabaseCount('users', 1);
     }
 
@@ -70,8 +70,8 @@ class RegisterRequestTest extends TestCase
     {
         $response = $this->postRegister(['password' => 'abcdefgh', 'password_confirmation' => 'abcdefgh']);
 
-        $response->assertSessionHasNoErrors();
         $response->assertRedirect('/attendance');
+        $response->assertSessionHasNoErrors();
         $this->assertDatabaseCount('users', 1);
     }
 
@@ -85,8 +85,8 @@ class RegisterRequestTest extends TestCase
     {
         $response = $this->postRegister(['email' => str_repeat('a', 243).'@example.com']);
 
-        $response->assertSessionHasNoErrors();
         $response->assertRedirect('/attendance');
+        $response->assertSessionHasNoErrors();
         $this->assertDatabaseCount('users', 1);
     }
 

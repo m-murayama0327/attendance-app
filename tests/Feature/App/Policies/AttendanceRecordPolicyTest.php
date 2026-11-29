@@ -187,12 +187,12 @@ class AttendanceRecordPolicyTest extends TestCase
         $response = $this->putJson('/api/v1/attendance-records/'.$attendanceRecord->id, self::API_VALUES);
 
         $response->assertForbidden();
+        $response->assertExactJson(['error' => 'この操作を実行する権限がありません。']);
         $this->assertDatabaseHas('attendance_records', [
             'id' => $attendanceRecord->id,
             'clock_in' => '09:00:00',
             'comment' => null,
         ]);
-        $response->assertExactJson(['error' => 'この操作を実行する権限がありません。']);
     }
 
     /**
@@ -229,8 +229,8 @@ class AttendanceRecordPolicyTest extends TestCase
         $response = $this->deleteJson('/api/v1/attendance-records/'.$attendanceRecord->id);
 
         $response->assertForbidden();
-        $this->assertModelExists($attendanceRecord);
         $response->assertExactJson(['error' => 'この操作を実行する権限がありません。']);
+        $this->assertModelExists($attendanceRecord);
     }
 
     /**

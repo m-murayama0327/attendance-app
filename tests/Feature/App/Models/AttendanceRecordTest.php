@@ -114,8 +114,8 @@ class AttendanceRecordTest extends TestCase
 
         $response = $this->actingAs($user)->get('/attendance/list');
 
-        $response->assertViewHas('nextMonth', '2026-02');
         $response->assertViewHas('previousMonth', '2025-12');
+        $response->assertViewHas('nextMonth', '2026-02');
     }
 
     /**
@@ -176,8 +176,6 @@ class AttendanceRecordTest extends TestCase
             'total_time' => '08:00',
             'id' => $attendanceRecord->id,
         ]);
-        $response->assertSee('1:00');
-        $response->assertSee('href="'.url('/attendance/'.$attendanceRecord->id).'"', false);
         $response->assertSeeInOrder([
             '<h1 class="content__header--item">勤怠一覧</h1>',
             '<p class="table__header--item">日付</p>',
@@ -187,6 +185,8 @@ class AttendanceRecordTest extends TestCase
             '<p class="table__header--item">合計</p>',
             '<p class="table__header--item">詳細</p>',
         ], false);
+        $response->assertSee('1:00');
+        $response->assertSee('href="'.url('/attendance/'.$attendanceRecord->id).'"', false);
         $response->assertSeeInOrder(['06/01(月)', '09:00', '>18:00<', '>1:00<', '>8:00<', 'href="'.url('/attendance/'.$attendanceRecord->id).'">詳細</a>'], false);
         $this->assertSame(1, substr_count($response->getContent(), '06/23(火)'));
     }
@@ -238,9 +238,8 @@ class AttendanceRecordTest extends TestCase
         $response->assertOk();
         $response->assertSee('09:00');
         $response->assertDontSee('07:45');
-        $response->assertSee('山田太郎さんの勤怠');
-        $response->assertSee('name="user_id" value="'.$user->id.'"', false);
         $response->assertViewIs('admin.staff-attendance-list');
+        $response->assertSee('山田太郎さんの勤怠');
         $response->assertSeeInOrder([
             '<p class="table__header--item">日付</p>',
             '<p class="table__header--item">出勤</p>',
@@ -252,6 +251,7 @@ class AttendanceRecordTest extends TestCase
         $response->assertSeeInOrder(['>06/01(月)<', '>09:00<', '>18:00<', '>1:00<', '>8:00<'], false);
         $response->assertSee('action="/export"', false);
         $response->assertSee('value="CSV出力"', false);
+        $response->assertSee('name="user_id" value="'.$user->id.'"', false);
     }
 
     /**
@@ -518,9 +518,9 @@ class AttendanceRecordTest extends TestCase
         $response->assertRedirect('/attendance');
         $attendanceRecord = AttendanceRecord::sole();
         $this->assertSame('18:00:20', $attendanceRecord->clock_out);
-        $this->assertSame(540, $attendanceRecord->work_minutes);
         $stampPage->assertSee('退勤済');
         $stampPage->assertSee('お疲れ様でした。');
+        $this->assertSame(540, $attendanceRecord->work_minutes);
     }
 
     /**
@@ -656,9 +656,9 @@ class AttendanceRecordTest extends TestCase
         $response->assertRedirect('/attendance');
         $this->assertDatabaseCount('breaks', 1);
         $this->assertDatabaseHas('breaks', ['break_in' => '12:00:00', 'break_out' => '13:00:00']);
-        $this->assertSame(60, AttendanceRecord::sole()->break_minutes);
         $stampPage->assertSee('出勤中');
         $stampPage->assertSee('value="break_in"', false);
+        $this->assertSame(60, AttendanceRecord::sole()->break_minutes);
     }
 
     /**
@@ -741,7 +741,6 @@ class AttendanceRecordTest extends TestCase
         $response = $this->actingAs($user)->get('/attendance/'.$attendanceRecord->id);
 
         $response->assertSeeInOrder(['value="12:00"', 'value="13:00"', 'value="15:00"', 'value="15:15"'], false);
-        $response->assertSee('name="new_break_in[2]" value=""', false);
         $response->assertSeeInOrder([
             '<label class="form__header">休憩</label>',
             'name="new_break_in[0]"',
@@ -750,6 +749,7 @@ class AttendanceRecordTest extends TestCase
             '<label class="form__header">休憩3</label>',
             'name="new_break_in[2]"',
         ], false);
+        $response->assertSee('name="new_break_in[2]" value=""', false);
     }
 
     /**
@@ -1099,8 +1099,8 @@ class AttendanceRecordTest extends TestCase
         $response->assertSee('05/10');
         $response->assertSee('08:15');
         $response->assertDontSee('07:45');
-        $response->assertSee('name="year_month" value="2026-05"', false);
         $firstResponse->assertSee('href="?date=2026-05">前月</a>', false);
+        $response->assertSee('name="year_month" value="2026-05"', false);
     }
 
     /**
@@ -1260,8 +1260,8 @@ class AttendanceRecordTest extends TestCase
         $response->assertRedirect('/attendance/'.$attendanceRecord->id);
         $this->assertSame($user->id, $attendanceRecord->user_id);
         $this->assertSame('2026-06-02', $attendanceRecord->date);
-        $this->assertDatabaseCount('breaks', 1);
         $this->assertSame(480, $attendanceRecord->work_minutes);
+        $this->assertDatabaseCount('breaks', 1);
     }
 
     /**
@@ -1631,8 +1631,8 @@ class AttendanceRecordTest extends TestCase
         ]);
 
         $response->assertRedirect('/attendance/date/2026-06-02');
-        $this->assertDatabaseCount('applications', 1);
         $this->assertDatabaseCount('proposal_breaks', 1);
+        $this->assertDatabaseCount('applications', 1);
     }
 
     /**

@@ -25,11 +25,11 @@ class UserAttendanceListTest extends TestCase
         $response = $this->actingAs($user)->get('/attendance/list');
 
         $response->assertOk();
-        $response->assertSee('href="'.url('/attendance/date/2026-06-02').'"', false);
         $this->assertMatchesRegularExpression(
             '#<p class="table__description--item">06/02\(火\)</p>\s*</td>(\s*<td class="table__description">\s*<p class="table__description--item">\s*</p>\s*</td>){4}#',
             $response->getContent()
         );
+        $response->assertSee('href="'.url('/attendance/date/2026-06-02').'"', false);
     }
 
     /**

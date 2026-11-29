@@ -23,7 +23,6 @@ class VerifyEmailTest extends TestCase
         $response = $this->actingAs($user)->get('/email/verify');
 
         $response->assertOk();
-        $response->assertSee('<a class="header__logo" href="/">', false);
         $response->assertSee('<title>メール認証</title>', false);
         $response->assertSee('src="'.asset('images/logo.svg').'" alt="logo"', false);
         $response->assertSeeInOrder([
@@ -32,6 +31,7 @@ class VerifyEmailTest extends TestCase
             'target="_blank" rel="noopener noreferrer">認証はこちらから</a>',
             '認証メールを再送する',
         ], false);
+        $response->assertSee('<a class="header__logo" href="/">', false);
         $response->assertDontSee('verify__flash', false);
     }
 

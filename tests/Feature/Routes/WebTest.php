@@ -48,8 +48,8 @@ class WebTest extends TestCase
         $fifthResponse = $this->from('/admin/login')->post('/admin/login', ['email' => 'admin@example.com', 'password' => 'wrongpass']);
         $sixthResponse = $this->from('/admin/login')->post('/admin/login', ['email' => 'admin@example.com', 'password' => 'wrongpass']);
 
-        $fifthResponse->assertRedirect('/admin/login');
         $sixthResponse->assertStatus(429);
+        $fifthResponse->assertRedirect('/admin/login');
     }
 
     /**
@@ -263,9 +263,9 @@ class WebTest extends TestCase
         $response = $this->actingAs($admin)->get('/admin/attendance/'.$attendanceRecord->id);
 
         $response->assertOk();
-        $response->assertViewIs('admin.admin-detail');
         $response->assertSee('value="09:00"', false);
         $response->assertSee('value="18:00"', false);
+        $response->assertViewIs('admin.admin-detail');
     }
 
     /**
@@ -557,9 +557,9 @@ class WebTest extends TestCase
         $response = $this->actingAs($user)->get('/attendance/detail/'.$attendanceRecord->id);
 
         $response->assertOk();
-        $response->assertViewIs('user.user-detail');
         $response->assertSee('value="09:00"', false);
         $response->assertSee('value="18:00"', false);
+        $response->assertViewIs('user.user-detail');
     }
 
     /**

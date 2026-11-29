@@ -33,9 +33,9 @@ class TimeFormatTest extends TestCase
         $response = $this->actingAs($user)->get('/attendance/'.$attendanceRecord->id);
 
         $response->assertOk();
-        $response->assertViewIs('user.user-detail');
         $response->assertSee('value="2026年"', false);
         $response->assertSee('value="6月1日"', false);
+        $response->assertViewIs('user.user-detail');
         $response->assertSee('value="山田太郎"', false);
         $response->assertSee('name="new_clock_in" value="09:00"', false);
         $response->assertSee('name="new_clock_out" value="18:00"', false);
@@ -91,8 +91,8 @@ class TimeFormatTest extends TestCase
         $response = $this->actingAs($user)->get('/attendance/'.$attendanceRecord->id);
 
         $response->assertSee('name="new_clock_in" value="09:00"', false);
-        $response->assertSee('name="new_clock_out" value=""', false);
         $response->assertSee('name="new_break_in[0]" value="12:00"', false);
+        $response->assertSee('name="new_clock_out" value=""', false);
         $response->assertSee('name="new_break_out[0]" value=""', false);
     }
 }

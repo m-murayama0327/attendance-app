@@ -23,13 +23,13 @@ class AdminAppTest extends TestCase
         $response = $this->actingAs($admin)->get('/admin/attendance/list');
 
         $response->assertOk();
+        $response->assertSee('<title>勤怠管理システム</title>', false);
+        $response->assertSee('src="'.asset('images/logo.svg').'" alt="logo"', false);
         $response->assertSee('<a class="header__logo" href="/">', false);
+        $response->assertSee('action="/admin/logout"', false);
         $response->assertSee('href="/admin/attendance/list"', false);
         $response->assertSee('href="/admin/staff/list"', false);
         $response->assertSee('href="/stamp_correction_request/list"', false);
-        $response->assertSee('action="/admin/logout"', false);
-        $response->assertSee('<title>勤怠管理システム</title>', false);
-        $response->assertSee('src="'.asset('images/logo.svg').'" alt="logo"', false);
         $response->assertSeeInOrder(['>勤怠一覧</a>', '>スタッフ一覧</a>', '>申請一覧</a>', 'ログアウト'], false);
     }
 }

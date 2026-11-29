@@ -30,9 +30,9 @@ class AttendanceControllerTest extends TestCase
         $response = $this->actingAs($user)->get('/attendance');
 
         $response->assertOk();
-        $response->assertViewIs('user.attendance-register');
         $response->assertSee('value="2026年6月1日(月)"', false);
         $response->assertSee('value="08:05"', false);
+        $response->assertViewIs('user.attendance-register');
     }
 
     /**
@@ -385,10 +385,10 @@ class AttendanceControllerTest extends TestCase
         $response = $this->actingAs($user)->get('/attendance/'.$attendanceRecord->id);
 
         $response->assertOk();
-        $response->assertViewIs('user.user-detail');
         $response->assertDontSee('value="10:00"', false);
         $response->assertSee('value="09:00"', false);
         $response->assertSee('承認待ちのため修正はできません。');
+        $response->assertViewIs('user.user-detail');
     }
 
     /**
@@ -412,12 +412,12 @@ class AttendanceControllerTest extends TestCase
         $response = $this->actingAs($user)->get('/attendance/date/2026-06-02');
 
         $response->assertOk();
-        $response->assertDontSee('value="09:00"', false);
         $response->assertSee('id="new_clock_in" type="text" name="new_clock_in" value=""', false);
         $response->assertSee('name="new_clock_out" value=""', false);
         $response->assertSee('name="new_break_in[0]" value=""', false);
         $response->assertSee('name="new_break_out[0]" value=""', false);
         $response->assertSee('id="comment" name="comment"></textarea>', false);
+        $response->assertDontSee('value="09:00"', false);
     }
 
     /**
@@ -459,11 +459,11 @@ class AttendanceControllerTest extends TestCase
         $response = $this->actingAs($user)->get('/attendance/date/2026-06-02');
 
         $response->assertOk();
+        $response->assertViewIs('user.user-detail');
+        $response->assertSee('action="'.url('/attendance/date/2026-06-02').'"', false);
+        $response->assertSee('name="name" value="山田太郎"', false);
         $response->assertSee('2026年');
         $response->assertSee('6月2日');
-        $response->assertSee('action="'.url('/attendance/date/2026-06-02').'"', false);
-        $response->assertViewIs('user.user-detail');
-        $response->assertSee('name="name" value="山田太郎"', false);
         $response->assertSee('name="new_clock_in" value=""', false);
         $response->assertSee('name="new_clock_out" value=""', false);
         $response->assertSee('id="comment" name="comment"></textarea>', false);

@@ -25,8 +25,8 @@ class AttendanceRegisterTest extends TestCase
         $response = $this->actingAs($user)->get('/attendance');
 
         $response->assertOk();
-        $response->assertSee('action="/attendance"', false);
         $response->assertSee('<h1 class="attendance__heading">勤怠登録</h1>', false);
+        $response->assertSee('action="/attendance"', false);
         $this->assertMatchesRegularExpression('#class="current-date__item" type="text" value="[^"]*" readonly>#', $response->getContent());
         $this->assertMatchesRegularExpression('#id="currentTime" value="[^"]*" readonly>#', $response->getContent());
     }

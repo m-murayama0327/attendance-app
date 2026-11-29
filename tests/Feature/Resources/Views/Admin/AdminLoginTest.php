@@ -20,9 +20,9 @@ class AdminLoginTest extends TestCase
         $response = $this->get('/admin/login');
 
         $response->assertOk();
-        $response->assertSee('<a class="header__logo" href="/">', false);
         $response->assertSee('<title>勤怠管理システム</title>', false);
         $response->assertSee('src="'.asset('images/logo.svg').'" alt="logo"', false);
+        $response->assertSee('<a class="header__logo" href="/">', false);
         $response->assertSee('<form class="form" action="/admin/login" method="post" novalidate>', false);
         $response->assertSeeInOrder(['管理者ログイン', 'メールアドレス', 'パスワード', '管理者ログインする']);
         $response->assertSee('name="email" value=""', false);

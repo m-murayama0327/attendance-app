@@ -68,8 +68,8 @@ class FortifyServiceProviderTest extends TestCase
 
         $response = $this->from('/login')->post('/login', ['email' => 'test@example.com', 'password' => 'password']);
 
-        $this->assertAuthenticatedAs(User::where('email', 'test@example.com')->sole());
         $response->assertRedirect('/attendance');
+        $this->assertAuthenticatedAs(User::where('email', 'test@example.com')->sole());
     }
 
     /**
@@ -84,8 +84,8 @@ class FortifyServiceProviderTest extends TestCase
 
         $response = $this->from('/admin/login')->post('/admin/login', ['email' => 'admin@example.com', 'password' => 'password']);
 
-        $this->assertAuthenticatedAs(User::where('email', 'admin@example.com')->sole());
         $response->assertRedirect('/admin/attendance/list');
+        $this->assertAuthenticatedAs(User::where('email', 'admin@example.com')->sole());
     }
 
     /**
@@ -131,12 +131,12 @@ class FortifyServiceProviderTest extends TestCase
         $response = $this->get('/register');
 
         $response->assertOk();
-        $response->assertViewIs('user.register');
         $response->assertSee('name="name"', false);
         $response->assertSee('name="email"', false);
         $response->assertSee('name="password"', false);
         $response->assertSee('name="password_confirmation"', false);
         $response->assertSee('href="/login"', false);
+        $response->assertViewIs('user.register');
     }
 
     /**
@@ -150,10 +150,10 @@ class FortifyServiceProviderTest extends TestCase
         $response = $this->get('/login');
 
         $response->assertOk();
-        $response->assertViewIs('user.user-login');
         $response->assertSee('name="email"', false);
         $response->assertSee('name="password"', false);
         $response->assertSee('href="/register"', false);
+        $response->assertViewIs('user.user-login');
     }
 
     /**
@@ -167,10 +167,10 @@ class FortifyServiceProviderTest extends TestCase
         $response = $this->get('/admin/login');
 
         $response->assertOk();
-        $response->assertViewIs('admin.admin-login');
         $response->assertSee('action="/admin/login"', false);
         $response->assertSee('name="email"', false);
         $response->assertSee('name="password"', false);
+        $response->assertViewIs('admin.admin-login');
     }
 
     /**

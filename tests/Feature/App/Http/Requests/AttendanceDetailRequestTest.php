@@ -70,14 +70,14 @@ class AttendanceDetailRequestTest extends TestCase
     {
         $response = $this->postAsUser(['name' => '別の名前', 'new_date' => '2026-06-05']);
 
-        $response->assertSessionHasNoErrors();
         $response->assertRedirect('/attendance/'.$this->attendanceRecord->id);
-        $this->assertDatabaseCount('applications', 1);
         $this->assertDatabaseMissing('users', ['name' => '別の名前']);
         $this->assertDatabaseHas('attendance_records', [
             'id' => $this->attendanceRecord->id,
             'date' => '2026-06-01',
         ]);
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('applications', 1);
     }
 
     /**
