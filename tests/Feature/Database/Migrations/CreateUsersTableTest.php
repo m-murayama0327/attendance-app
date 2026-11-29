@@ -11,8 +11,7 @@ class CreateUsersTableTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * admin_status を渡さずにユーザーを作ると、admin_status が false になることを確かめる。
-     * テストから UserFactory で admin_status を渡さずにユーザーを作って fresh() で読み直し、up() が既定の値の false を書いて、admin_status が false かを見る。
+     * admin_status を渡さずにユーザーを作ると、up() が admin_status に既定の false を入れることを確かめる。
      *
      * @return void 返す値はない
      */

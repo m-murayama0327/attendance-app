@@ -14,7 +14,7 @@ class AttendanceReportService
 
     /**
      * 渡されたユーザーの当月を含む6か月の勤怠を1回のクエリで読み、マイ勤怠レポートの3つの集計を返す。
-     * 今日の日付は最初に1回だけ取り、3つの集計に渡す。こうすると、集計の途中で日付が変わっても、読む範囲と出す月が食い違わない。
+     * 集計の途中で日付が変わっても読む範囲と出す月が食い違わないように、今日の日付を最初に1回だけ取って3つの集計に渡す。
      *
      * @param  User  $user  集計するユーザー
      * @return array{summary: array<string, int>, monthlyTrend: array<int, array<string, int|string>>, anomalies: array<string, int>} 画面に渡す3つの集計
@@ -37,7 +37,7 @@ class AttendanceReportService
     }
 
     /**
-     * 6か月の勤務時間の合計、残業時間の合計、勤務時間がある日の勤務時間の平均（小数を切り捨てた分）を返す。勤怠がなければ全部0を返す。
+     * 6か月の勤務時間の合計、残業時間の合計、勤務時間がある日の勤務時間の平均（小数を切り捨てた分）を返す。
      *
      * @param  Collection<int, AttendanceRecord>  $attendanceRecords  6か月の勤怠
      * @return array<string, int> 合計の勤務時間、合計の残業時間、平均の勤務時間（どれも分）
@@ -54,7 +54,8 @@ class AttendanceReportService
     }
 
     /**
-     * 勤怠を日付の年と月で分け、当月を含む6か月の月ごとの勤務時間と残業時間を古い順に返す。勤怠のない月は0を返す。
+     * 勤怠を日付の年と月で分け、当月を含む6か月の月ごとの勤務時間と残業時間を古い順に返す。
+     * 画面の月ごとの推移に6か月の全部の月が並ぶように、勤怠のない月も勤務時間と残業時間を0にした行を入れる。
      *
      * @param  Collection<int, AttendanceRecord>  $attendanceRecords  6か月の勤怠
      * @param  Carbon  $today  `build()` が最初に1回だけ取った今日の日付

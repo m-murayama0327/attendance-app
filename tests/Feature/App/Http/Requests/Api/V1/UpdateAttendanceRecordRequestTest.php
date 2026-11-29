@@ -17,8 +17,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     private AttendanceRecord $attendanceRecord;
 
     /**
-     * 他の一般ユーザーが形の違う出勤時刻を送ると、持ち主かを確かめる前に出勤時刻の形のエラーで止まることを確かめる。
-     * 一般ユーザーが他の人の勤怠に PUT /api/v1/attendance-records/{id} で clock_in を 09:00 にして送り、authorize() が送る人を使わずに通して、422 が返り、errors の clock_in に「出勤時刻は HH:MM:SS 形式で指定してください。」が出て、勤怠が変わらないかを見る。
+     * 他の一般ユーザーが形の違う出勤時刻を送ると、authorize() が送る人を確かめずに通し、出勤時刻の形のエラーで止まることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -36,8 +35,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 直す勤怠そのものと同じ勤怠日を送っても、エラーにならずに通ることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で date を 2026-05-01 にして送り、rules() が date の Rule::unique() で直す勤怠そのものを除いて通して、エラーにならず、200 が返り、勤怠の date は 2026-05-01 のままかを見る。
+     * 直す勤怠そのものと同じ勤怠日を送ると、rules() が直す勤怠そのものを除いて重なりを確かめ、エラーにせずに通すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -57,8 +55,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 他の人に同じ日の勤怠があっても、勤怠日を直せることを確かめる。
-     * 他の一般ユーザーの 2026-05-02 の勤怠があるときに、一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で date を 2026-05-02 にして送り、rules() が date の Rule::unique() で重なりを確かめる勤怠を直す勤怠の持ち主の勤怠に絞って通して、エラーにならず、勤怠の date が 2026-05-02 に変わり、200 が返るかを見る。
+     * 他の人に同じ日の勤怠があるときに勤怠日を送ると、rules() が持ち主の勤怠だけで重なりを確かめ、勤怠日を直せることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -79,8 +76,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 持ち主に同じ日の別の勤怠があると、勤怠日のエラーで止まることを確かめる。
-     * 自分の 2026-05-02 の勤怠もあるときに、一般ユーザーが自分の 2026-05-01 の勤怠に PUT /api/v1/attendance-records/{id} で date を 2026-05-02 にして送り、rules() が date の Rule::unique() で止めて、422 が返り、errors の date に「この日付の勤怠は既に登録されています。」が出て、勤怠が変わらないかを見る。
+     * 持ち主に同じ日の別の勤怠があるときに勤怠日を送ると、rules() が勤怠日の重なりのエラーで止めることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -101,8 +97,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 勤怠日を送らなくても、他の項目を直せることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で date を送らずに clock_in を 08:00:00 にして送り、rules() が date の sometimes で送らない date を確かめずに、エラーにならず、勤怠の clock_in が 08:00:00 に変わり、200 が返り、date は 2026-05-01 のままかを見る。
+     * 勤怠日を送らずに他の項目を送ると、rules() が勤怠日を確かめずに通し、他の項目を直せることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -126,8 +121,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 出勤時刻を送らなくても、他の項目を直せることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で clock_in を送らずに date を 2026-05-02 にして送り、rules() が clock_in の sometimes で送らない clock_in を確かめずに、エラーにならず、勤怠の date が 2026-05-02 に変わり、200 が返り、clock_in は 09:00:00 のままかを見る。
+     * 出勤時刻を送らずに他の項目を送ると、rules() が出勤時刻を確かめずに通し、他の項目を直せることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -151,8 +145,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 退勤時刻を空にして送ると、エラーにならずに退勤時刻を空に直せることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で clock_out を空にして送り、rules() が clock_out の nullable で通して、エラーにならず、勤怠の clock_out が空になり、200 が返るかを見る。
+     * 退勤時刻を空にして送ると、rules() がエラーにせずに通し、退勤時刻を空に直せることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -172,8 +165,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 備考を空にして送ると、エラーにならずに備考を空に直せることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で comment を空にして送り、rules() が comment の nullable で通して、エラーにならず、勤怠の comment が空になり、200 が返るかを見る。
+     * 備考を空にして送ると、rules() がエラーにせずに通し、備考を空に直せることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -193,8 +185,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 備考が上限の長さちょうどなら、エラーにならずに備考を直せることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で comment を255文字にして送り、rules() が comment の max:255 で通して、エラーにならず、勤怠の comment が送った255文字になり、200 が返るかを見る。
+     * 備考が上限ちょうどの文字数なら、rules() がエラーにせずに通し、備考を直せることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -215,8 +206,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 勤怠日を空にして送ると、勤怠日が必須のエラーで止まることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で date を空にして送り、rules() が date の required で止めて、422 が返り、errors の date に「勤怠日は必須です。」が出て、勤怠が変わらないかを見る。
+     * 勤怠日を空にして送ると、rules() が勤怠日が必須のエラーで止めることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -233,8 +223,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 勤怠日の形が違うと、勤怠日の形のエラーで止まることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で date を 2026/05/02 にして送り、rules() が date の date_format:Y-m-d で止めて、422 が返り、errors の date に「勤怠日は YYYY-MM-DD 形式で指定してください。」が出て、勤怠が変わらないかを見る。
+     * 勤怠日の形が違うと、rules() が勤怠日の形のエラーで止めることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -251,8 +240,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 出勤時刻を空にして送ると、出勤時刻が必須のエラーで止まることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で clock_in を空にして送り、rules() が clock_in の required で止めて、422 が返り、errors の clock_in に「出勤時刻は必須です。」が出て、勤怠が変わらないかを見る。
+     * 出勤時刻を空にして送ると、rules() が出勤時刻が必須のエラーで止めることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -269,8 +257,8 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 出勤時刻の形が違うと、出勤時刻の形のエラーで止まることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で clock_in を 09:00 にして送り、rules() が clock_in の date_format:H:i:s で止めて、422 が返り、errors の clock_in に「出勤時刻は HH:MM:SS 形式で指定してください。」が出て、勤怠が変わらないかを見る。
+     * 出勤時刻の形が違うと、rules() が出勤時刻の形のエラーで止めることを確かめる。
+     * 勤怠詳細の画面と同じ秒のない形を通す誤りが分かるように、出勤時刻の秒を省く。
      *
      * @return void 返す値はない
      */
@@ -287,8 +275,8 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 退勤時刻の形が違うと、退勤時刻の形のエラーで止まることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で clock_out を 18:00 にして送り、rules() が clock_out の date_format:H:i:s で止めて、422 が返り、errors の clock_out に「退勤時刻は HH:MM:SS 形式で指定してください。」が出て、勤怠が変わらないかを見る。
+     * 退勤時刻の形が違うと、rules() が退勤時刻の形のエラーで止めることを確かめる。
+     * 勤怠詳細の画面と同じ秒のない形を通す誤りが分かるように、退勤時刻の秒を省く。
      *
      * @return void 返す値はない
      */
@@ -305,8 +293,8 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 備考が上限の長さを1つ超えると、備考のエラーで止まることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で comment を256文字にして送り、rules() が comment の max:255 で止めて、422 が返り、errors の comment に「備考は 255 文字以内で入力してください。」が出て、勤怠が変わらないかを見る。
+     * 備考が上限の文字数を超えると、rules() が備考の文字数のエラーで止めることを確かめる。
+     * 上限ちょうどの文字数との境目で止めるかが分かるように、備考を上限より1文字多くする。
      *
      * @return void 返す値はない
      */
@@ -323,8 +311,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 備考が文字でないと、備考のエラーで止まることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で comment を配列 ['a'] にして送り、rules() が comment の string で止めて、422 が返り、errors の comment に「備考は文字で指定してください。」が出て、勤怠が変わらないかを見る。
+     * 備考が文字でないと、rules() が備考の型のエラーで止めることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -341,8 +328,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 管理者が直すときも、持ち主に同じ日の別の勤怠があると、勤怠日のエラーで止まることを確かめる。
-     * 一般ユーザーの 2026-05-02 の勤怠があるときに、管理者がその一般ユーザーの 2026-05-01 の勤怠に PUT /api/v1/attendance-records/{id} で date を 2026-05-02 にして送り、rules() が date の Rule::unique() で重なりを送る人ではなく直す勤怠の持ち主の勤怠で確かめて止めて、422 が返り、errors の date に「この日付の勤怠は既に登録されています。」が出て、勤怠が変わらないかを見る。
+     * 管理者が直すときも、持ち主に同じ日の別の勤怠があれば、rules() が送る人ではなく持ち主の勤怠で重なりを確かめて勤怠日のエラーで止めることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -364,8 +350,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 持ち主に別の日の勤怠があっても、勤怠日を直せることを確かめる。
-     * 自分の 2026-05-02 の勤怠もあるときに、一般ユーザーが自分の 2026-05-01 の勤怠に PUT /api/v1/attendance-records/{id} で date を 2026-05-03 にして送り、rules() が date の Rule::unique() で重なりを送った日と同じ日の勤怠だけで確かめて通して、エラーにならず、勤怠の date が 2026-05-03 に変わり、200 が返るかを見る。
+     * 持ち主に別の日の勤怠があるときに勤怠日を送ると、rules() が送った日と同じ日の勤怠だけで重なりを確かめ、勤怠日を直せることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -389,8 +374,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 今の退勤がない勤怠なら、退勤との前後と休憩の戻りを比べずに出勤時刻を直せることを確かめる。
-     * 一般ユーザーが自分の勤怠（2026-05-01、出勤 09:00:00、退勤なし、休憩 12:00:00〜13:00:00）に PUT /api/v1/attendance-records/{id} で clock_in 08:00:00 だけを送り、withValidator() が退勤が空のときに退勤との前後と休憩の戻りを比べずに、エラーにならず、勤怠の clock_in が 08:00:00 に変わり、200 が返り、clock_out は空のままかを見る。
+     * 今の退勤がない勤怠に出勤時刻だけを送ると、withValidator() が退勤との前後と休憩の戻りを比べずに通し、出勤時刻を直せることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -414,8 +398,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 戻りのない休憩がある勤怠に退勤時刻を送ると、退勤時刻の休憩のエラーで止まることを確かめる。
-     * 一般ユーザーが自分の勤怠（2026-05-01、出勤 09:00:00、退勤なし、休憩 12:00:00〜戻りなし）に PUT /api/v1/attendance-records/{id} で clock_out 18:00:00 だけを送り、withValidator() が戻りのない休憩を送った退勤との間に収まっていないとして止めて、422 が返り、errors の clock_out に「休憩時間が出勤時刻と退勤時刻の間に収まっていません。」が出て、勤怠が変わらないかを見る。
+     * 戻りのない休憩がある勤怠に退勤時刻を送ると、withValidator() が退勤時刻に休憩のエラーを付けて止めることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -438,8 +421,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 出勤時刻が休憩の入りと同じなら、エラーにならずに出勤時刻を直せることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で clock_in を 12:00:00 にして送り、withValidator() が休憩の入りと同じ時刻の出勤を休憩が勤務の中にあるとして通して、エラーにならず、勤怠の clock_in が 12:00:00 に変わり、200 が返るかを見る。
+     * 出勤時刻が休憩の入りと同じなら、withValidator() が休憩を勤務の中にあるとして通し、出勤時刻を直せることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -459,8 +441,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 退勤時刻が休憩の戻りと同じなら、エラーにならずに退勤時刻を直せることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で clock_out を 13:00:00 にして送り、withValidator() が休憩の戻りと同じ時刻の退勤を休憩が勤務の中にあるとして通して、エラーにならず、勤怠の clock_out が 13:00:00 に変わり、200 が返るかを見る。
+     * 退勤時刻が休憩の戻りと同じなら、withValidator() が休憩を勤務の中にあるとして通し、退勤時刻を直せることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -480,8 +461,8 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 出勤時刻の形が違うと、退勤時刻との前後を比べずに、退勤時刻にエラーが付かないことを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で clock_in を 09:00、clock_out を 08:00:00 にして送り、withValidator() が出勤か退勤に形のエラーがあるときに前後を比べずに、errors に clock_out のキーがなく、422 が返り、errors の clock_in に「出勤時刻は HH:MM:SS 形式で指定してください。」が出て、勤怠が変わらないかを見る。
+     * 出勤時刻の形が違うと、withValidator() が退勤時刻との前後を比べず、退勤時刻にエラーを付けないことを確かめる。
+     * 前後を比べていれば退勤時刻にもエラーが付いて誤りが分かるように、退勤時刻を出勤時刻より前の時刻にする。
      *
      * @return void 返す値はない
      */
@@ -499,8 +480,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 出勤時刻だけを今の退勤時刻と同じにして送ると、出勤時刻の前後のエラーで止まることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で clock_in を 18:00:00 にして送り、withValidator() が clock_in だけを送ったときに今の退勤と比べて同じ時刻の出勤を止め、送った clock_in のキーにエラーを付けて、422 が返り、errors の clock_in に「退勤時刻は出勤時刻より後の時刻を指定してください。」が出て、勤怠が変わらないかを見る。
+     * 出勤時刻だけを今の退勤時刻と同じにして送ると、withValidator() が今の退勤時刻と比べ、送った出勤時刻に前後のエラーを付けて止めることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -517,8 +497,8 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 出勤時刻が休憩の入りのすぐ後だと、出勤時刻の休憩のエラーで止まることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で clock_in を 12:00:01 にして送り、withValidator() が休憩の入りより1秒でも後の出勤を休憩が勤務の外に出るとして止めて、422 が返り、errors の clock_in に「休憩時間が出勤時刻と退勤時刻の間に収まっていません。」が出て、勤怠が変わらないかを見る。
+     * 出勤時刻が休憩の入りより後だと、withValidator() が出勤時刻に休憩のエラーを付けて止めることを確かめる。
+     * 休憩の入りと同じ時刻の出勤との境目で止めるかが分かるように、出勤時刻を休憩の入りの1秒後にする。
      *
      * @return void 返す値はない
      */
@@ -535,8 +515,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 退勤時刻だけを今の出勤時刻と同じにして送ると、退勤時刻の前後のエラーで止まることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で clock_out を 09:00:00 にして送り、withValidator() が clock_out だけを送ったときに今の出勤と比べて同じ時刻の退勤を止め、送った clock_out のキーにエラーを付けて、422 が返り、errors の clock_out に「退勤時刻は出勤時刻より後の時刻を指定してください。」が出て、勤怠が変わらないかを見る。
+     * 退勤時刻だけを今の出勤時刻と同じにして送ると、withValidator() が今の出勤時刻と比べ、送った退勤時刻に前後のエラーを付けて止めることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -553,8 +532,8 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 退勤時刻が休憩の戻りのすぐ前だと、退勤時刻の休憩のエラーで止まることを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で clock_out を 12:59:59 にして送り、withValidator() が休憩の戻りより1秒でも前の退勤を休憩が勤務の外に出るとして止めて、422 が返り、errors の clock_out に「休憩時間が出勤時刻と退勤時刻の間に収まっていません。」が出て、勤怠が変わらないかを見る。
+     * 退勤時刻が休憩の戻りより前だと、withValidator() が退勤時刻に休憩のエラーを付けて止めることを確かめる。
+     * 休憩の戻りと同じ時刻の退勤との境目で止めるかが分かるように、退勤時刻を休憩の戻りの1秒前にする。
      *
      * @return void 返す値はない
      */
@@ -571,8 +550,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 出勤時刻と退勤時刻の両方を前後が逆の値で送ると、前後のエラーが退勤時刻だけに付くことを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で clock_in を 19:00:00、clock_out を 18:00:00 にして送り、withValidator() が両方を送ったときに前後のエラーを clock_out のキーに付けて、422 が返り、errors の clock_out に「退勤時刻は出勤時刻より後の時刻を指定してください。」が出て、clock_in のキーがなく、勤怠が変わらないかを見る。
+     * 出勤時刻と退勤時刻の両方を前後が逆の値で送ると、withValidator() が前後のエラーを退勤時刻だけに付けることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -590,8 +568,8 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 休憩が出勤時刻の前と退勤時刻の後の両方にはみ出ると、出勤時刻と退勤時刻の両方に休憩のエラーが付くことを確かめる。
-     * 一般ユーザーが自分の勤怠に PUT /api/v1/attendance-records/{id} で clock_in を 12:30:00、clock_out を 12:45:00 にして送り、withValidator() が休憩が出勤の前にも退勤の後にもはみ出るときに出勤と退勤の両方のキーにエラーを付けて、422 が返り、errors の clock_in と clock_out に「休憩時間が出勤時刻と退勤時刻の間に収まっていません。」が出て、勤怠が変わらないかを見る。
+     * 休憩が出勤時刻の前と退勤時刻の後の両方にはみ出ると、withValidator() が出勤時刻と退勤時刻の両方に休憩のエラーを付けることを確かめる。
+     * 片方だけにエラーを付ける誤りが分かるように、出勤時刻と退勤時刻を両方とも休憩の中の時刻にする。
      *
      * @return void 返す値はない
      */
@@ -611,7 +589,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * その人の 2026-05-01 の勤怠（出勤 09:00:00）と休憩1行（入り 12:00:00）を作る。退勤と休憩の戻りは、引数の値にする。
+     * 渡したユーザーの 2026-05-01 の勤怠（出勤 09:00:00）と休憩1行（入り 12:00:00）を作り、退勤と休憩の戻りを引数の値にしてプロパティの attendanceRecord に入れる。
      *
      * @param  User  $user  勤怠の持ち主
      * @param  string|null  $clockOut  勤怠の退勤（退勤がないときは null）
@@ -634,7 +612,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * ユーザーを Sanctum で認証し、作った勤怠の更新に JSON を送る。条件に書いていない項目は送らない。
+     * 渡したユーザーを Sanctum で認証し、作った勤怠の更新に渡した項目だけを JSON で送った応答を返す。
      *
      * @param  User  $user  送る人
      * @param  array<string, mixed>  $values  送る項目と値
@@ -648,7 +626,7 @@ class UpdateAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 送った値が誤っていたので、勤怠が 2026-05-01、出勤 09:00:00、退勤 18:00:00、備考なしのまま変わっていないかを確かめる。
+     * 送った値が止められたときに、勤怠が 2026-05-01、出勤 09:00:00、退勤 18:00:00、備考なしのまま変わっていないかを確かめる。
      *
      * @return void 返す値はない
      */

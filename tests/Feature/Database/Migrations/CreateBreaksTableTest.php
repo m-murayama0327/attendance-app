@@ -13,8 +13,7 @@ class CreateBreaksTableTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 休憩がある勤怠を消すと、休憩が breaks からなくなることを確かめる。
-     * 勤怠に休憩 12:00〜13:00 があるときに、テストから勤怠の delete() を呼び、up() が attendance_record_id の外部キーの cascadeOnDelete() で休憩も消して、休憩が breaks にないかを見る。
+     * 休憩がある勤怠を消すと、up() が付けた attendance_record_id の外部キーが休憩も消すことを確かめる。
      *
      * @return void 返す値はない
      */

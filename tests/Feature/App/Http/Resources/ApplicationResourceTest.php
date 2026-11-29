@@ -13,8 +13,7 @@ class ApplicationResourceTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 勤怠の詳細で、申請の出勤と退勤が秒まで付いた時刻で返ることを確かめる。
-     * 一般ユーザーの勤怠（2026-05-01、出勤 09:00:00、退勤 18:00:00）と同じ人と日付の承認待ちの申請（出勤 08:30:00、退勤 17:30:00、備考「打刻の時刻を誤ったため」）があるときに、ログインしていない人が GET /api/v1/attendance-records/{id} を開き、toArray() が getRawOriginal() でデータベースの値を選んで、200 で data の applications の1行目の new_clock_in が 08:30:00、new_clock_out が 17:30:00 かを見る。
+     * API で勤怠の詳細を開くと、toArray() が申請の出勤と退勤を秒まで付いた時刻で返すことを確かめる。
      *
      * @return void 返す値はない
      */

@@ -15,8 +15,8 @@ use Illuminate\View\View;
 class AttendanceController extends Controller
 {
     /**
-     * 打刻の画面を出す。今の日付と時刻を表示用の文字にして、ログインしているユーザーと一緒に渡す。
-     * 日付と時刻は、1回だけ取った今の日時から作る。こうすると、0時をまたいでも、日付と時刻が食い違わない。
+     * 打刻の画面を出し、今の日付と時刻を表示用の文字にしてログインしているユーザーと一緒に渡す。
+     * 0時をまたいでも日付と時刻が食い違わないように、日付と時刻を1回だけ取った今の日時から作る。
      *
      * @param  Request  $request  届いたリクエスト
      * @return View 打刻の画面
@@ -33,7 +33,7 @@ class AttendanceController extends Controller
     }
 
     /**
-     * 勤怠一覧の画面を出す。?date= の値から表示する月を決め、その月の全部の日の行を渡す。
+     * 勤怠一覧の画面を出し、?date= の値で決めた月の全部の日の行を渡す。
      *
      * @param  Request  $request  届いたリクエスト（?date= に表示する月）
      * @return View 勤怠一覧の画面
@@ -51,7 +51,9 @@ class AttendanceController extends Controller
     }
 
     /**
-     * 押したボタンが今の状態でできる打刻なら、時刻を書く。できない打刻なら、何も書かない。どちらも打刻の画面に戻す。
+     * 押したボタンの打刻の時刻を書き、打刻の画面に戻す。
+     * 二度押しでも画面が普通に見えるように、今の状態でできない打刻は何も書かずに打刻の画面に戻す。
+     * 書き込みの片方だけが残らないように、状態を読むところから打刻を書くところまでを1つのトランザクションにまとめる。
      *
      * @param  StampRequest  $request  押したボタン（action）を確かめたリクエスト
      * @return RedirectResponse 打刻の画面への転送
@@ -80,8 +82,7 @@ class AttendanceController extends Controller
     }
 
     /**
-     * 一般ユーザーの勤怠詳細の画面を出す。他の人の勤怠なら 403 にする。勤怠がなければ、ルートモデルバインディングが 404 にする。
-     * 承認待ちの申請がなく、入力の誤りで戻ったときは、送った値で時刻、休憩、備考を置き換える。承認待ちの申請があるときは読み取り専用で出すので、送った値は使わない。
+     * 一般ユーザーの勤怠詳細の画面を出す。
      *
      * @param  Request  $request  届いたリクエスト（エラーで戻ったときは送った値を持つ）
      * @param  AttendanceRecord  $attendanceRecord  URL の id で読んだ勤怠
@@ -95,8 +96,8 @@ class AttendanceController extends Controller
     }
 
     /**
-     * 勤怠がない日の勤怠詳細の画面を出す。日付が読めないか、今日か今日より後の日なら 404 にする。
-     * その日の勤怠がすでにあれば、勤怠の id の勤怠詳細へ移す。なければ、保存していない勤怠で空の勤怠詳細を出す。
+     * 勤怠がない日の勤怠詳細の画面か、その日の勤怠の勤怠詳細への転送を返す。
+     * 同じ勤怠の詳細を開く URL を1つにそろえるように、その日の勤怠がもうあれば勤怠の id の勤怠詳細へ移す。
      *
      * @param  Request  $request  届いたリクエスト（エラーで戻ったときは送った値を持つ）
      * @param  string  $date  URL の日付（例：2026-11-03）
@@ -114,8 +115,8 @@ class AttendanceController extends Controller
     }
 
     /**
-     * 修正申請を作り、勤怠詳細の画面へ戻す。勤怠の値は変えず、承認のときに変える。
-     * 承認待ちの申請がある勤怠には、画面に修正のボタンが出なくても送られうるので、ここでも申請を作らない。
+     * 修正申請を作り、勤怠詳細の画面へ戻す。
+     * 承認待ちの申請がある勤怠には画面に修正のボタンが出なくても送られうるため、承認待ちの申請があるときは申請を作らない。
      *
      * @param  AttendanceDetailRequest  $request  勤怠を直してよい人と入力の決まりを確かめたリクエスト
      * @param  AttendanceRecord  $attendanceRecord  URL の id で読んだ勤怠
@@ -131,8 +132,8 @@ class AttendanceController extends Controller
     }
 
     /**
-     * 勤怠がない日の修正申請を作り、その日の勤怠詳細の画面へ戻す。日付が読めないか、今日か今日より後の日なら 404 にする。
-     * その日の勤怠がすでにあれば、申請を作らずに勤怠の id の勤怠詳細へ移す。承認待ちの申請がある日には、画面に修正のボタンが出なくても送られうるので、申請を作らない。
+     * 勤怠がない日の修正申請を作り、その日の勤怠詳細の画面へ戻す。
+     * 承認待ちの申請がある日には画面に修正のボタンが出なくても送られうるため、承認待ちの申請があるときは申請を作らない。
      *
      * @param  AttendanceDetailRequest  $request  入力の決まりを確かめたリクエスト
      * @param  string  $date  URL の日付（例：2026-11-03）
@@ -154,8 +155,9 @@ class AttendanceController extends Controller
     }
 
     /**
-     * 一般ユーザーの勤怠詳細の画面を作る。勤怠がない日は、保存していない勤怠を渡す。
-     * 承認待ちの申請がなく、入力の誤りで戻ったときは、送った値で時刻、休憩、備考を置き換える。承認待ちの申請があるときは読み取り専用で出すので、送った値は使わない。
+     * 一般ユーザーの勤怠詳細の画面を作る。
+     * 入力の誤りで戻ったときに時刻を打ち直さずに済むように、承認待ちの申請がなければ送った値で時刻、休憩、備考を置き換える。
+     * 承認待ちの申請があるときは読み取り専用で出すため、送った値で時刻、休憩、備考を置き換えない。
      *
      * @param  Request  $request  届いたリクエスト（エラーで戻ったときは送った値を持つ）
      * @param  AttendanceRecord  $attendanceRecord  画面に出す勤怠（勤怠がない日は保存していない勤怠）
@@ -167,7 +169,7 @@ class AttendanceController extends Controller
         $detail = $attendanceRecord->toDetailData($application === null ? $request->old() : []);
         $detail['application'] = $application;
 
-        // 勤怠の持ち主は、show() では Policy が、showDate() では findOrNewForDate() がログインしている人に限っている。そのため、勤怠から人を読み直さずにログインしている人を渡す。
+        // 勤怠の持ち主は、Policy（show()）と findOrNewForDate()（showDate()）でログインしている人に限られている。そのため、勤怠から人を読み直さずにログインしている人を渡す。
         return view('user.user-detail', [
             'data' => $detail,
             'user' => $request->user(),
@@ -175,8 +177,7 @@ class AttendanceController extends Controller
     }
 
     /**
-     * URL の日付を読み、ログインしている人のその日の勤怠を返す。勤怠がなければ、保存していない勤怠を作って返す。
-     * 日付が読めないか、今日か今日より後の日なら 404 にする。
+     * URL の日付を読み、ログインしている人のその日の勤怠を返す。
      *
      * @param  Request  $request  届いたリクエスト
      * @param  string  $date  URL の日付（例：2026-11-03）
@@ -186,7 +187,7 @@ class AttendanceController extends Controller
     {
         $day = AttendanceRecord::parseDateParameter($date);
 
-        // 今日はまだ出勤を打刻でき、今日より後の日はまだ来ていないので、昨日までの日だけを開ける
+        // 今日はまだ出勤を打刻できる。今日より後の日はまだ来ていない。そのため、昨日までの日だけを開ける。
         abort_if($day === null || ! $day->isBefore(today()), 404);
 
         return AttendanceRecord::firstOrNew(['user_id' => $request->user()->id, 'date' => $day->toDateString()]);

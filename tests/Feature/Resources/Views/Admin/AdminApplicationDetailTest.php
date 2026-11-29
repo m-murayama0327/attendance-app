@@ -13,8 +13,8 @@ class AdminApplicationDetailTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 申請の休憩が1行（12:30〜13:30）なら、「〜」の数が出勤・退勤の行と休憩の行の2になることを確かめる。
-     * 一般ユーザーの 2026-06-01 の承認待ちの申請の休憩が1行のときに、管理者が GET /stamp_correction_request/approve/{id} を送り、admin-application-detail.blade.php が追加用の空の休憩の行に「〜」を出さずに、200 で「〜」の数が2かを見る。
+     * 管理者が休憩のある申請の詳細を開くと、admin-application-detail.blade.php が追加用の空の休憩の行に入りと戻りの間の区切りの記号を出さないことを確かめる。
+     * 追加用の行にも「〜」を出す誤りが「〜」の数で分かるように、休憩を1行だけ置く。
      *
      * @return void 返す値はない
      */
@@ -32,8 +32,8 @@ class AdminApplicationDetailTest extends TestCase
     }
 
     /**
-     * 申請の休憩が2行なら、見出しと項目名が並び、休憩の行の名前が「休憩」「休憩2」になり、追加用の行の名前が「休憩3」になることを確かめる。
-     * 一般ユーザーの 2026-06-01 の承認待ちの申請の休憩が 12:00〜13:00 と 15:00〜15:15 のときに、管理者が GET /stamp_correction_request/approve/{id} を送り、admin-application-detail.blade.php が $index === 0 と count() === 0 で休憩の行と追加用の行の名前を分けて、200 で見出し「勤怠詳細」、「名前」「日付」「出勤・退勤」「休憩」、12:00、「休憩2」、15:00、「休憩3」、「備考」がこの順に出て、「〜」の数が3で、休憩の欄と備考の欄に readonly が付くかを見る。
+     * 管理者が休憩が複数ある申請の詳細を開くと、admin-application-detail.blade.php が休憩の行と追加用の行の名前に2行目から番号を付けて出すことを確かめる。
+     * 2行目の名前と追加用の行の番号が分かるように、休憩を2行置く。
      *
      * @return void 返す値はない
      */
@@ -66,8 +66,7 @@ class AdminApplicationDetailTest extends TestCase
     }
 
     /**
-     * 申請の休憩がないなら、追加用の行の名前が番号のない「休憩」になることを確かめる。
-     * 一般ユーザーの 2026-06-01 の承認待ちの申請の休憩が0行のときに、管理者が GET /stamp_correction_request/approve/{id} を送り、admin-application-detail.blade.php が count() === 0 で追加用の行の名前を分けて、200 で「出勤・退勤」「休憩」「備考」がこの順に出て、「休憩2」が出ず、「〜」の数が1かを見る。
+     * 管理者が休憩のない申請の詳細を開くと、admin-application-detail.blade.php が追加用の行の名前を番号を付けずに出すことを確かめる。
      *
      * @return void 返す値はない
      */

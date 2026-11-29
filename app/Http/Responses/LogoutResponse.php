@@ -9,7 +9,7 @@ use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
 class LogoutResponse implements LogoutResponseContract
 {
     /**
-     * ログアウトの後は、管理者の入口から出た人は管理者のログイン画面へ、それ以外の人はログイン画面へ移す。
+     * ログアウトした人を、出た入口に合ったログイン画面へ移す。
      *
      * @param  Request  $request  ログアウトのリクエスト
      * @return RedirectResponse 入口に合ったログイン画面への転送

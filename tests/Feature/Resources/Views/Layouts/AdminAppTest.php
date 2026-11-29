@@ -11,8 +11,7 @@ class AdminAppTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 管理者には、管理者のヘッダーのロゴのリンク、メニュー、ログアウトのフォームとタイトルが出ることを確かめる。
-     * 管理者が GET /admin/attendance/list を送り、admin-app.blade.php が @if(Auth::check() && Auth::user()->admin_status) の中のメニューとログアウトのフォームを出して、200 でロゴの href="/"、href="/admin/attendance/list"、href="/admin/staff/list"、href="/stamp_correction_request/list"、action="/admin/logout" が出て、<title>勤怠管理システム</title> とロゴの画像（logo.svg、alt="logo"）が出て、メニューの文字「勤怠一覧」「スタッフ一覧」「申請一覧」とボタン「ログアウト」がこの順に出るかを見る。
+     * 管理者が画面を開くと、admin-app.blade.php が管理者のヘッダーのロゴのリンク、メニュー、ログアウトのフォームとタイトルを出すことを確かめる。
      *
      * @return void 返す値はない
      */

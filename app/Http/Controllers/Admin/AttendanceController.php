@@ -16,7 +16,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class AttendanceController extends Controller
 {
     /**
-     * 管理者の勤怠一覧を出す。?date= の日（ないときと読めないときは今日）について、その日の勤怠と行にする人を渡す。行にする人は、一般ユーザー全員とその日に勤怠がある管理者にする。
+     * 管理者の勤怠一覧の画面を出し、?date= の日の勤怠と行にする人を渡す。
+     * 管理者の勤怠を見て直せる画面はこの画面だけのため、一般ユーザー全員に加えてその日に勤怠がある管理者も行にする。
      *
      * @param  Request  $request  届いたリクエスト
      * @return View 管理者の勤怠一覧の画面
@@ -42,8 +43,7 @@ class AttendanceController extends Controller
     }
 
     /**
-     * スタッフ別勤怠一覧を出す。id の一般ユーザーについて、?date= の値から表示する月を決め、その月の全部の日の行を渡す。
-     * id が一般ユーザーでない（管理者か、いない）ときは 404 にする。
+     * スタッフ別勤怠一覧の画面を出し、id の一般ユーザーの ?date= の値で決めた月の全部の日の行を渡す。
      *
      * @param  Request  $request  届いたリクエスト（?date= に表示する月）
      * @param  int  $id  URL の一般ユーザーの id
@@ -105,8 +105,8 @@ class AttendanceController extends Controller
     }
 
     /**
-     * 管理者の勤怠詳細の画面を出す。勤怠がなければ、ルートモデルバインディングが 404 にする。
-     * 承認待ちの申請があっても修正のフォームを出し、入力の誤りで戻ったときは、送った値で時刻、休憩、備考を置き換える。
+     * 管理者の勤怠詳細の画面を出す。
+     * 申請の承認とは別に管理者が勤怠を直せるように、承認待ちの申請があっても修正のフォームを出す。
      *
      * @param  Request  $request  届いたリクエスト（エラーで戻ったときは送った値を持つ）
      * @param  AttendanceRecord  $attendanceRecord  URL の id で読んだ勤怠
@@ -118,8 +118,7 @@ class AttendanceController extends Controller
     }
 
     /**
-     * 一般ユーザーの勤怠がない日の、管理者の勤怠詳細の画面を出す。id が一般ユーザーでないか、日付が読めないか、今日か今日より後の日なら 404 にする。
-     * その人のその日の勤怠がすでにあれば、勤怠の id の勤怠詳細へ移す。なければ、保存していない勤怠で空の勤怠詳細を出す。
+     * 一般ユーザーの勤怠がない日の管理者の勤怠詳細の画面か、その日の勤怠の勤怠詳細への転送を返す。
      *
      * @param  Request  $request  届いたリクエスト（エラーで戻ったときは送った値を持つ）
      * @param  int  $id  URL の一般ユーザーの id
@@ -138,7 +137,8 @@ class AttendanceController extends Controller
     }
 
     /**
-     * 勤怠を直接直し、勤怠詳細の画面へ戻す。承認待ちの申請があっても直し、申請は承認待ちのまま残す。
+     * 勤怠を直接直し、勤怠詳細の画面へ戻す。
+     * 申請の承認とは別に管理者が勤怠を直せるように、承認待ちの申請があっても勤怠を直し、申請は承認待ちのまま残す。
      *
      * @param  AttendanceDetailRequest  $request  勤怠を直してよい人と入力の決まりを確かめたリクエスト
      * @param  AttendanceRecord  $attendanceRecord  URL の id で読んだ勤怠
@@ -152,8 +152,7 @@ class AttendanceController extends Controller
     }
 
     /**
-     * 一般ユーザーの勤怠がない日の勤怠を直接修正で作り、作った勤怠の勤怠詳細の画面へ移す。id が一般ユーザーでないか、日付が読めないか、今日か今日より後の日なら 404 にする。
-     * その人のその日の勤怠がすでにあれば、作らずに勤怠の id の勤怠詳細へ移す。
+     * 一般ユーザーの勤怠がない日の勤怠を直接修正で作り、作った勤怠の勤怠詳細の画面へ移す。
      *
      * @param  AttendanceDetailRequest  $request  入力の決まりを確かめたリクエスト
      * @param  int  $id  URL の一般ユーザーの id
@@ -172,7 +171,8 @@ class AttendanceController extends Controller
     }
 
     /**
-     * 管理者の勤怠詳細の画面を作る。勤怠がない日は、保存していない勤怠を渡す。入力の誤りで戻ったときは、送った値で時刻、休憩、備考を置き換える。
+     * 管理者の勤怠詳細の画面を作る。
+     * 備考の書き忘れだけで時刻を打ち直さずに済むように、入力の誤りで戻ったときは送った値で時刻、休憩、備考を置き換える。
      *
      * @param  Request  $request  届いたリクエスト（エラーで戻ったときは送った値を持つ）
      * @param  AttendanceRecord  $attendanceRecord  画面に出す勤怠（勤怠がない日は保存していない勤怠）
@@ -187,8 +187,7 @@ class AttendanceController extends Controller
     }
 
     /**
-     * URL の id の一般ユーザーと日付を読み、その人のその日の勤怠を返す。勤怠がなければ、保存していない勤怠を作って返す。
-     * id が一般ユーザーでないか、日付が読めないか、今日か今日より後の日なら 404 にする。
+     * URL の id の一般ユーザーと日付を読み、その人のその日の勤怠を返す。
      *
      * @param  int  $id  URL の一般ユーザーの id
      * @param  string  $date  URL の日付（例：2026-11-03）
@@ -199,12 +198,12 @@ class AttendanceController extends Controller
         $user = User::general()->findOrFail($id);
         $day = AttendanceRecord::parseDateParameter($date);
 
-        // 今日はまだ出勤を打刻でき、今日より後の日はまだ来ていないので、昨日までの日だけを開ける
+        // 今日はまだ出勤を打刻できる。今日より後の日はまだ来ていない。そのため、昨日までの日だけを開ける。
         abort_if($day === null || ! $day->isBefore(today()), 404);
 
         $attendanceRecord = AttendanceRecord::firstOrNew(['user_id' => $user->id, 'date' => $day->toDateString()]);
 
-        // 読んだ人を勤怠に持たせ、後で勤怠から人を使うときにデータベースから読み直さないようにする。
+        // 後で勤怠から人を使うときにデータベースから読み直さないように、読んだ人を勤怠に持たせる。
         return $attendanceRecord->setRelation('user', $user);
     }
 }

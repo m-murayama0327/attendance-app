@@ -15,8 +15,8 @@ class FortifyTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * email を配列 ['yamada@example.com'] にして POST /register を送ると、email に「メールアドレスはメール形式で入力してください」が出ることを確かめる。
-     * ログインしていない人が email を配列にして POST /register を送り、lowercase_usernames が false で Fortify が小文字にせずに入力の確かめへ進めて、/register へ戻り、email にエラーが出て、users が0行かを見る。
+     * メールアドレスを配列にして会員登録を送ると、fortify.php の lowercase_usernames が小文字にする処理を止め、入力の確かめがメール形式のエラーを出すことを確かめる。
+     * lowercase_usernames が true なら Str::lower() が配列で止まってエラーの画面になるため、送るメールアドレスを配列にする。
      *
      * @return void 返す値はない
      */
@@ -35,8 +35,7 @@ class FortifyTest extends TestCase
     }
 
     /**
-     * パスワードの再設定のパス /forgot-password を開くと、404 になることを確かめる。
-     * ログインしていない人が GET /forgot-password を送り、features が Features::resetPasswords() を外してパスワードの再設定のルートを置かず、404 になるかを見る。
+     * パスワードの再設定の画面を開くと、fortify.php の features がそのルートを置かずに見つからないと返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -48,8 +47,8 @@ class FortifyTest extends TestCase
     }
 
     /**
-     * 名前とメールアドレスを変えて PUT /user/profile-information を送ると、404 になって name と email が変わらないことを確かめる。
-     * 一般ユーザーが name と email を変えて PUT /user/profile-information を送り、features が Features::updateProfileInformation() を外してルートを置かず、404 になって2つの値が変わらないかを見る。
+     * 一般ユーザーがプロフィールの更新を送ると、fortify.php の features がそのルートを置かずに見つからないと返し、名前とメールアドレスが変わらないことを確かめる。
+     * 書き換わったら分かるように、送る名前とメールアドレスを今の値と違う値にする。
      *
      * @return void 返す値はない
      */
@@ -67,8 +66,8 @@ class FortifyTest extends TestCase
     }
 
     /**
-     * パスワードを newpassword に変えて PUT /user/password を送ると、404 になってパスワードが password のままであることを確かめる。
-     * パスワードが password のときに、一般ユーザーが新しいパスワードで PUT /user/password を送り、features が Features::updatePasswords() を外してルートを置かず、404 になってパスワードが password のままかを見る。
+     * 一般ユーザーがパスワードの変更を送ると、fortify.php の features がそのルートを置かずに見つからないと返し、パスワードが変わらないことを確かめる。
+     * 書き換わったら分かるように、送る新しいパスワードを今のパスワードと違う値にする。
      *
      * @return void 返す値はない
      */
@@ -87,8 +86,7 @@ class FortifyTest extends TestCase
     }
 
     /**
-     * POST /user/two-factor-authentication を送ると、404 になることを確かめる。
-     * 一般ユーザーが POST /user/two-factor-authentication を送り、features が Features::twoFactorAuthentication() を外してルートを置かず、404 になるかを見る。
+     * 一般ユーザーが二要素認証を有効にしようとすると、fortify.php の features がそのルートを置かずに見つからないと返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -102,8 +100,7 @@ class FortifyTest extends TestCase
     }
 
     /**
-     * 未認証の一般ユーザーがメール認証誘導画面を開けることを確かめる。
-     * 未認証の一般ユーザーが GET /email/verify を開き、features が Features::emailVerification() でメール認証誘導画面のルートを置いて、200 で auth.verify-email を出すかを見る。
+     * 未認証の一般ユーザーがメール認証誘導画面を開くと、fortify.php の features が置いたルートで画面を出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -118,8 +115,7 @@ class FortifyTest extends TestCase
     }
 
     /**
-     * 認証メールのリンクを開くと、そのユーザーのメール認証が済むことを確かめる。
-     * 未認証の一般ユーザーが自分の署名つきの認証のリンクの GET /email/verify/{id}/{hash} を開き、features が Features::emailVerification() でメール認証を済ませるルートを置いて、そのユーザーの email_verified_at が入り、/attendance に移るかを見る。
+     * 未認証の一般ユーザーが認証メールのリンクを開くと、fortify.php の features が置いたルートでメール認証を済ませることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -138,8 +134,7 @@ class FortifyTest extends TestCase
     }
 
     /**
-     * 未認証の一般ユーザーが認証メールの再送を頼むと、そのユーザーに VerifyEmail の通知が送られることを確かめる。
-     * 未認証の一般ユーザーが /email/verify から POST /email/verification-notification を送り、features が Features::emailVerification() で認証メールを再送するルートを置いて、そのユーザーに VerifyEmail の通知が1通送られ、/email/verify に移り、セッションの message が「認証メールを再送しました」になるかを見る。
+     * 未認証の一般ユーザーが認証メールの再送を頼むと、fortify.php の features が置いたルートで認証メールを1通送ることを確かめる。
      *
      * @return void 返す値はない
      */

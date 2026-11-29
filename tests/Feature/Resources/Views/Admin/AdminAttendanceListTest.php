@@ -13,8 +13,7 @@ class AdminAttendanceListTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 表示する日（2026-06-02）にその人の勤怠がないなら、名前「山田太郎」の後に中身が空の欄が4つ続けて出ることを確かめる。
-     * 一般ユーザー「山田太郎」の 2026-06-02 の勤怠がないときに、管理者が 2026-06-03 に GET /admin/attendance/list?date=2026-06-02 を送り、admin-attendance-list.blade.php が @else の行で名前と空の欄を出して、200 で名前の後に空の欄が4つ出るかを見る。
+     * 表示する日に勤怠がない人がいるときに管理者が勤怠一覧を開くと、admin-attendance-list.blade.php がその人の名前の後に空の欄を出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -32,8 +31,8 @@ class AdminAttendanceListTest extends TestCase
     }
 
     /**
-     * 開く日が 2026-06-03 で表示する日が 2026-06-02（昨日）なら、勤怠がない人の行に「詳細」のリンクが出ることを確かめる。
-     * 一般ユーザーの 2026-06-02 の勤怠がないときに、管理者が 2026-06-03 に GET /admin/attendance/list?date=2026-06-02 を送り、admin-attendance-list.blade.php が @if で表示する日を今日と比べて、200 で /admin/attendance/staff/{id}/date/2026-06-02 の「詳細」のリンクが出るかを見る。
+     * 表示する日が昨日のときに管理者が勤怠一覧を開くと、admin-attendance-list.blade.php が勤怠がない人の行に詳細のリンクを出すことを確かめる。
+     * 昨日と今日の境目でリンクの出し分けを誤ると分かるように、表示する日を開く日の前日にする。
      *
      * @return void 返す値はない
      */
@@ -50,8 +49,8 @@ class AdminAttendanceListTest extends TestCase
     }
 
     /**
-     * 開く日も表示する日も 2026-06-03（今日）なら、勤怠がない人の行に /admin/attendance/staff/{id}/date/2026-06-03 が出ないことを確かめる。
-     * 一般ユーザーの 2026-06-03 の勤怠がないときに、管理者が 2026-06-03 に GET /admin/attendance/list?date=2026-06-03 を送り、admin-attendance-list.blade.php が @if で表示する日を今日と比べて、200 で /admin/attendance/staff/{id}/date/2026-06-03 が出ないかを見る。
+     * 表示する日が今日のときに管理者が勤怠一覧を開くと、admin-attendance-list.blade.php が勤怠がない人の行に詳細のリンクを出さないことを確かめる。
+     * 昨日と今日の境目でリンクの出し分けを誤ると分かるように、表示する日を開く日と同じ日にする。
      *
      * @return void 返す値はない
      */
@@ -68,8 +67,7 @@ class AdminAttendanceListTest extends TestCase
     }
 
     /**
-     * 表示する日にその人の退勤前の勤怠があるなら、退勤、休憩、合計の欄が空で出ることを確かめる。
-     * 一般ユーザー「山田太郎」の 2026-06-03 の勤怠（出勤 09:00:00、休憩なし）の退勤がないときに、管理者が 2026-06-03 に GET /admin/attendance/list を送り、admin-attendance-list.blade.php が $attendance->clock_out ? … : '' などの式で欄を空にして、200 で名前「山田太郎」と出勤 09:00 の後に、中身が空の欄が3つ続けて出るかを見る。
+     * 表示する日に退勤前の人がいるときに管理者が勤怠一覧を開くと、admin-attendance-list.blade.php がその人の退勤、休憩、合計の欄を空で出すことを確かめる。
      *
      * @return void 返す値はない
      */

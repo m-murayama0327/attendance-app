@@ -8,7 +8,8 @@ use App\Models\User;
 class AttendanceRecordPolicy
 {
     /**
-     * 管理者なら、どの判定も調べずに許す。管理者でなければ null を返し、view() などの判定に任せる。
+     * view() などの判定より先に管理者を許す。
+     * 管理者は全員の勤怠を確かめて直す役割のため、管理者にはどの勤怠でも許す。
      *
      * @param  User  $user  ログインしている人
      * @return bool|null 管理者なら true、管理者でなければ null
@@ -19,7 +20,7 @@ class AttendanceRecordPolicy
     }
 
     /**
-     * 勤怠を見てよいかを返す。勤怠の持ち主なら見てよい。管理者は before() で先に許している。
+     * 勤怠を見てよいかを返す。
      *
      * @param  User  $user  ログインしている人
      * @param  AttendanceRecord  $attendanceRecord  見ようとしている勤怠
@@ -31,7 +32,7 @@ class AttendanceRecordPolicy
     }
 
     /**
-     * 勤怠を直してよいか（一般ユーザーは修正申請、管理者は直接修正）を返す。勤怠の持ち主なら直してよい。管理者は before() で先に許している。
+     * 勤怠を直してよいか（一般ユーザーは修正申請、管理者は直接修正）を返す。
      *
      * @param  User  $user  ログインしている人
      * @param  AttendanceRecord  $attendanceRecord  直そうとしている勤怠
@@ -43,7 +44,7 @@ class AttendanceRecordPolicy
     }
 
     /**
-     * 勤怠を消してよいかを返す。勤怠の持ち主なら消してよい。管理者は before() で先に許している。
+     * 勤怠を消してよいかを返す。
      *
      * @param  User  $user  ログインしている人
      * @param  AttendanceRecord  $attendanceRecord  消そうとしている勤怠

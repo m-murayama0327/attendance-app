@@ -12,7 +12,8 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 class ApplicationFactory extends Factory
 {
     /**
-     * テスト用の修正申請の既定の値を返す。勤怠と同じ人と日付にするときは、呼ぶ側で user_id と date を渡す。
+     * テスト用の修正申請の既定の値を返す。
+     * 勤怠と同じ人と日付の申請を作れるように、user_id と date は呼ぶ側から渡して置き換えられる値にする。
      *
      * @return array<string, mixed> カラムの名前と既定の値の組
      */

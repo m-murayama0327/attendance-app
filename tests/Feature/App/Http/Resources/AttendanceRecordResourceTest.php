@@ -15,8 +15,8 @@ class AttendanceRecordResourceTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 関連を読んであるときは、勤怠と関連のキーが決めた順で返ることを確かめる。
-     * ログインしていない人が勤怠（2026-06-01、出勤 09:00:00、退勤 18:00:00、休憩 12:00〜13:00 で recalculate() した勤怠、備考「在宅勤務のため」）を GET /api/v1/attendance-records/{id} で開き、toArray() が返すキーとその並びを選んで、200 で data のキーが id、user_id、user、date、clock_in、clock_out、total_time、total_break_time、comment、breaks、applications の順で、date が 2026-06-01、clock_in が 09:00:00、clock_out が 18:00:00、total_time が 08:00、total_break_time が 01:00、comment が「在宅勤務のため」かを見る。
+     * 関連を読んであるときに API で勤怠の詳細を開くと、toArray() が勤怠と関連のキーを決めた順で返すことを確かめる。
+     * 合計と休憩の合計が空でない値で返るように、休憩のある勤怠を作って計算し直す。
      *
      * @return void 返す値はない
      */
@@ -50,8 +50,7 @@ class AttendanceRecordResourceTest extends TestCase
     }
 
     /**
-     * 関連を読んでいないときは、返す配列に関連のキーが入らないことを確かめる。
-     * テストから勤怠（2026-06-01、出勤 09:00:00、退勤 18:00:00）を関連を読まずに読み直して resolve() を呼び、toArray() の whenLoaded() が値のないことを示す値を返して、返す配列のキーが id、user_id、date、clock_in、clock_out、total_time、total_break_time、comment の8つだけで、user、breaks、applications がないかを見る。
+     * 関連を読んでいない勤怠を渡すと、toArray() が返す配列に関連のキーを入れないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -71,8 +70,7 @@ class AttendanceRecordResourceTest extends TestCase
     }
 
     /**
-     * 休憩も申請もない勤怠は、休憩と申請が空の配列で返ることを確かめる。
-     * ログインしていない人が休憩も同じ日の申請もない勤怠（2026-06-01、出勤 09:00:00、退勤 18:00:00、計算し直した（休憩の分が0））を GET /api/v1/attendance-records/{id} で開き、toArray() の whenLoaded() が空のコレクションを返して、200 で data の breaks と applications が空の配列で、data に user の id と name があり、total_break_time が null かを見る。
+     * 休憩も申請もない勤怠を API で開くと、toArray() が休憩と申請を空の配列で返し、休憩の合計を空で返すことを確かめる。
      *
      * @return void 返す値はない
      */

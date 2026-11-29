@@ -13,8 +13,7 @@ class CreateApplicationsTableTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * is_approved を渡さずに申請を作ると、is_approved が false になることを確かめる。
-     * テストから ApplicationFactory で is_approved を渡さずに 2026-06-01 の申請を作って fresh() で読み直し、up() が既定の値の false を書いて、is_approved が false かを見る。
+     * is_approved を渡さずに申請を作ると、up() が is_approved に既定の false を入れることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -29,8 +28,7 @@ class CreateApplicationsTableTest extends TestCase
     }
 
     /**
-     * 申請があるユーザーを消すと、QueryException（Cannot delete or update a parent row）になることを確かめる。
-     * 2026-06-01 の申請があるときに、テストからユーザーの delete() を呼び、up() が user_id の外部キーの restrictOnDelete() で消す処理を止めて、QueryException になるかを見る。
+     * 申請があるユーザーを消そうとすると、up() が付けた user_id の外部キーが消す処理を止めることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -47,8 +45,7 @@ class CreateApplicationsTableTest extends TestCase
     }
 
     /**
-     * new_clock_out を渡さずに申請を作ると、QueryException（Field 'new_clock_out' doesn't have a default value）になることを確かめる。
-     * テストから new_clock_out を渡さずに 2026-06-01 の申請の Application::create() を呼び、up() が new_clock_out を空にできないカラムにして、QueryException になるかを見る。
+     * new_clock_out を渡さずに申請を作ろうとすると、up() が new_clock_out を空にできないカラムにしたため例外になることを確かめる。
      *
      * @return void 返す値はない
      */

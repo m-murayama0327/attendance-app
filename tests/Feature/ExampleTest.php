@@ -8,7 +8,7 @@ use Tests\TestCase;
 class ExampleTest extends TestCase
 {
     /**
-     * ログインしていない人が `/` を開くと、ログイン画面へ移ることを確かめる。
+     * ログインしていない人がトップの URL を開くと、HomeController の __invoke() がログイン画面に移すことを確かめる。
      *
      * @return void 返す値はない
      */

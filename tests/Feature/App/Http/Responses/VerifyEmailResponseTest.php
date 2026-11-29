@@ -12,8 +12,7 @@ class VerifyEmailResponseTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 認証の前に開こうとした画面がないときは、認証メールのリンクを開いた後に勤怠登録画面に移ることを確かめる。
-     * 未認証の一般ユーザーが認証メールの署名つきのリンク（GET /email/verify/{id}/{hash}）を開き、toResponse() が勤怠登録画面へ移して、/attendance に移り、ユーザーの email_verified_at に日時が入るかを見る。
+     * 認証の前に開こうとした画面がないときに認証メールのリンクを開くと、toResponse() が勤怠登録画面に移すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -28,8 +27,8 @@ class VerifyEmailResponseTest extends TestCase
     }
 
     /**
-     * 認証の前に他の画面を開こうとしていても、認証メールのリンクを開いた後は勤怠登録画面に移ることを確かめる。
-     * 未認証の一般ユーザーが GET /attendance/list を開いて /email/verify に移った後に、認証メールの署名つきのリンク（GET /email/verify/{id}/{hash}）を開き、toResponse() が url.intended を使わずに勤怠登録画面へ移して、/attendance に移り、ユーザーの email_verified_at に日時が入るかを見る。
+     * 認証の前に他の画面を開こうとしていても、認証メールのリンクを開くと、toResponse() が勤怠登録画面に移すことを確かめる。
+     * 開こうとした画面に移す誤りが移り先の違いで分かるように、認証の前に開こうとする画面を勤怠登録画面でない勤怠一覧にする。
      *
      * @return void 返す値はない
      */

@@ -13,8 +13,7 @@ class HandlerTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * API で番号の勤怠がないと、勤怠が見つからないという要件の文言を JSON で返すことを確かめる。
-     * 番号 99999 の勤怠がないときに、ログインしていない人が GET /api/v1/attendance-records/99999 を開き、register() が足した2つの renderable() で勤怠の見つからない 404 を要件の文言の JSON にして、404 で応答が {"error": "勤怠情報が見つかりませんでした。"} かを見る。
+     * API で勤怠が見つからないと、register() が足した renderable() が要件の文言の JSON を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -27,8 +26,8 @@ class HandlerTest extends TestCase
     }
 
     /**
-     * API で他の一般ユーザーが勤怠を書き換えようとすると、権限がないという要件の文言を JSON で返すことを確かめる。
-     * 一般ユーザー A の勤怠（2026-06-01、09:00〜18:00）があるときに、一般ユーザー B が Sanctum::actingAs() で PUT /api/v1/attendance-records/{id} に date 2026-06-01、clock_in 08:30:00、clock_out 18:00:00 を送り、register() が足した2つの renderable() で AttendanceRecordPolicy.php に止められた 403 を要件の文言の JSON にして、403 で応答が {"error": "この操作を実行する権限がありません。"} になり、勤怠が変わらないかを見る。
+     * API で他の一般ユーザーが勤怠を書き換えようとすると、register() が足した renderable() が権限がないという要件の文言の JSON を返し、勤怠が変わらないことを確かめる。
+     * 書き換わったら分かるように、送る出勤を勤怠の出勤と違う時刻にする。
      *
      * @return void 返す値はない
      */
@@ -62,8 +61,7 @@ class HandlerTest extends TestCase
     }
 
     /**
-     * ルートのない API のパスを開くと、勤怠が見つからないという文言を返さないことを確かめる。
-     * ログインしていない人が GET /api/foo を開き、register() が足した2つの renderable() で元の例外が ModelNotFoundException でない 404 を勤怠の文言にせず、404 で応答に「勤怠情報が見つかりませんでした。」がないかを見る。
+     * ルートのない API のパスを開くと、register() が足した renderable() が勤怠が見つからないという文言を返さないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -76,8 +74,7 @@ class HandlerTest extends TestCase
     }
 
     /**
-     * API でないパスでは、番号の勤怠がなくても、勤怠が見つからないという文言の JSON を返さないことを確かめる。
-     * 番号 99999 の勤怠がないときに、一般ユーザーが GET /attendance/99999 を開き、register() が足した2つの renderable() で api/* でないパスの 404 を勤怠の文言の JSON にせず、404 で応答が {"error": "勤怠情報が見つかりませんでした。"} の JSON でないかを見る。
+     * API でないパスで勤怠が見つからないと、register() が足した renderable() が勤怠が見つからないという文言の JSON を返さないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -92,8 +89,7 @@ class HandlerTest extends TestCase
     }
 
     /**
-     * API でないパスでは、他の一般ユーザーが勤怠を開いても、権限がないという文言の JSON を返さないことを確かめる。
-     * 一般ユーザー A の勤怠（2026-06-01、09:00〜18:00）があるときに、一般ユーザー B が GET /attendance/{id} で A の勤怠を開き、register() が足した2つの renderable() で api/* でないパスの 403 を権限の文言の JSON にせず、403 で応答が {"error": "この操作を実行する権限がありません。"} の JSON でないかを見る。
+     * API でないパスで他の一般ユーザーが勤怠を開くと、register() が足した renderable() が権限がないという文言の JSON を返さないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -115,8 +111,8 @@ class HandlerTest extends TestCase
     }
 
     /**
-     * ログインしていない人が Accept なしで API のパスに送ると、ログインが要ることを JSON で返すことを確かめる。
-     * ログインしていない人が Accept なしで POST /api/v1/attendance-records に date 2026-06-01 と clock_in 09:00:00 を送り、shouldReturnJson() が api/* のパスなので JSON で返すと決めて、401 で応答が {"message": "Unauthenticated."} になり、勤怠ができないかを見る。
+     * ログインしていない人が Accept なしで API のパスに送ると、shouldReturnJson() がログインが要ることを JSON で返させ、勤怠ができないことを確かめる。
+     * Accept で JSON を求めなくても API のパスだけで JSON になると分かるように、Accept を付けずに送る。
      *
      * @return void 返す値はない
      */
@@ -130,8 +126,7 @@ class HandlerTest extends TestCase
     }
 
     /**
-     * ログインしていない人が Accept なしで API でないパスを開くと、ログインの画面に移ることを確かめる。
-     * ログインしていない人が Accept なしで GET /attendance を開き、shouldReturnJson() が Laravel の判定のとおり JSON にしないと決めて、/login に移るかを見る。
+     * ログインしていない人が Accept なしで API でないパスを開くと、shouldReturnJson() が JSON を返させずにログインの画面に移すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -143,8 +138,7 @@ class HandlerTest extends TestCase
     }
 
     /**
-     * ログインしていない人が JSON を求める Accept で API でないパスを開くと、ログインが要ることを JSON で返すことを確かめる。
-     * ログインしていない人が Accept: application/json で GET /attendance を開き、shouldReturnJson() が Laravel の判定（parent::shouldReturnJson()）のとおり JSON で返すと決めて、401 で応答が {"message": "Unauthenticated."} かを見る。
+     * ログインしていない人が JSON を求める Accept で API でないパスを開くと、shouldReturnJson() が Laravel の判定のとおりログインが要ることを JSON で返させることを確かめる。
      *
      * @return void 返す値はない
      */

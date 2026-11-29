@@ -12,8 +12,7 @@ class CreateNewUserTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 名前 山田太郎、メール yamada@example.com、パスワード password を送ると、ユーザーが1行でき、名前とメールが送った値になることを確かめる。
-     * ログインしていない人が POST /register に送り、create() が確かめた値でユーザーを作って、パスワードがハッシュ化された一般ユーザーでログインし、/attendance に移るかを見る。
+     * ログインしていない人が会員登録の値を送ると、create() が送った名前とメールでパスワードをハッシュ化した一般ユーザーを作ることを確かめる。
      *
      * @return void 返す値はない
      */

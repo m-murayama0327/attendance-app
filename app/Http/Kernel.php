@@ -94,7 +94,8 @@ class Kernel extends HttpKernel
         'verified' => EnsureEmailIsVerified::class,
     ];
 
-    // URL の番号の勤怠や申請がないときに役割を確かめる前に 404 を返さないよう、管理者の画面の EnsureUserIsAdmin と一般ユーザーの画面の EnsureUserIsGeneral を SubstituteBindings より前に置く。他の行は Laravel の既定の順のまま
+    // URL の番号の勤怠や申請がないときに、役割を確かめる前に 404 を返さないように、管理者の画面の EnsureUserIsAdmin と一般ユーザーの画面の EnsureUserIsGeneral を SubstituteBindings より前に置く。
+    // 他の行は Laravel の既定の順のままにする。
     protected $middlewarePriority = [
         HandlePrecognitiveRequests::class,
         EncryptCookies::class,

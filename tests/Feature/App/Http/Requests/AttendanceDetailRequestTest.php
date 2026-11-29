@@ -17,8 +17,8 @@ class AttendanceDetailRequestTest extends TestCase
     private AttendanceRecord $attendanceRecord;
 
     /**
-     * URL の勤怠がない日なら、申請が1行でき、/attendance/date/2026-06-02 に移ることを確かめる。
-     * 2026-06-02 の勤怠がないときに、一般ユーザーが 2026-06-03 に POST /attendance/date/2026-06-02 で正しい値を送り、authorize() が通して、申請が1行できるかを見る。
+     * 勤怠がない日の修正申請を送ると、authorize() が確かめずに通し、申請ができることを確かめる。
+     * 勤怠がない日は昨日までの日だけを開けるため、今の日時を申請する日の翌日にする。
      *
      * @return void 返す値はない
      */
@@ -40,8 +40,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 他の一般ユーザーが他の人の勤怠に出勤と備考を空にして送ると、403 が返ることを確かめる。
-     * 一般ユーザーが他の人の勤怠に POST /attendance/{id} で出勤と備考を空にして送り、authorize() が入力を確かめる前に止めて、403 が返り、申請ができないかを見る。
+     * 他の一般ユーザーが他の人の勤怠に誤った値を送ると、authorize() が入力を確かめる前に断ることを確かめる。
+     * 入力の確かめより先に断ることが分かるように、出勤と備考を空にして送る。
      *
      * @return void 返す値はない
      */
@@ -61,8 +61,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * name と new_date を足して送っても、users の name と勤怠の date が変わらないことを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で name と new_date を足して送り、rules() が2つを確かめた値に入れずに、エラーが出ず、/attendance/{id} に移り、申請が1行でき、users の name と勤怠の date が変わらないかを見る。
+     * 読み取り専用の名前と日付を書き換えて送っても、rules() がその2つを確かめた値に入れず、ユーザーの名前と勤怠の日付が変わらないことを確かめる。
+     * 勤怠詳細のフォームは読み取り専用の名前と日付の欄も送るため、name と new_date を書き換えて送る。
      *
      * @return void 返す値はない
      */
@@ -81,8 +81,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 出勤 09:00、退勤 09:01 なら、エラーにならず、申請が1行できることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で出勤 09:00、退勤 09:01 を送り、rules() が new_clock_out の after:new_clock_in で通して、申請が1行できるかを見る。
+     * 退勤が出勤より少しでも後なら、rules() が退勤を通し、申請ができることを確かめる。
+     * 出勤と同じ時刻の退勤との境目で通すかが分かるように、退勤を出勤の1分後にする。
      *
      * @return void 返す値はない
      */
@@ -100,8 +100,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 休憩の入り 12:00、戻り 12:01 なら、エラーにならず、申請が1行できることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で休憩の入り 12:00、戻り 12:01 を送り、rules() が new_break_out.* の after:new_break_in.* で通して、申請が1行できるかを見る。
+     * 休憩の戻りが入りより少しでも後なら、rules() が戻りを通し、申請ができることを確かめる。
+     * 入りと同じ時刻の戻りとの境目で通すかが分かるように、休憩の戻りを入りの1分後にする。
      *
      * @return void 返す値はない
      */
@@ -114,8 +114,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 休憩の入りが出勤と同じ 09:00 なら、エラーにならず、申請が1行できることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で休憩の入りを出勤と同じ 09:00 にして送り、rules() が new_break_in.* の after_or_equal:new_clock_in で通して、申請が1行できるかを見る。
+     * 休憩の入りが出勤と同じ時刻なら、rules() が入りを通し、申請ができることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -128,8 +127,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 休憩の戻りが退勤と同じ 18:00 なら、エラーにならず、申請が1行できることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で休憩の戻りを退勤と同じ 18:00 にして送り、rules() が new_break_out.* の before_or_equal:new_clock_out で通して、申請が1行できるかを見る。
+     * 休憩の戻りが退勤と同じ時刻なら、rules() が戻りを通し、申請ができることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -142,8 +140,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * comment が255文字なら、エラーにならず、申請が1行できることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で comment を255文字にして送り、rules() が comment の max:255 で通して、申請が1行できるかを見る。
+     * 備考が上限ちょうどの文字数なら、rules() が備考を通し、申請ができることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -156,8 +153,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * new_clock_in が空なら、new_clock_in に「出勤時間を入力してください」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で new_clock_in を空にして送り、rules() が new_clock_in の required で止めて、「出勤時間を入力してください」が出て、申請ができないかを見る。
+     * 出勤が空なら、rules() が出勤の入力を求める文言を出し、申請ができないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -170,8 +166,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * new_clock_in が 9:00 なら、new_clock_in に「出勤時間もしくは退勤時間が不適切な値です」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で new_clock_in を 9:00 にして送り、rules() が new_clock_in の date_format:H:i で止めて、エラーが出て、申請ができないかを見る。
+     * 出勤が時と分を2桁ずつ書いた形でないなら、rules() が出勤に時刻の誤りの文言を出すことを確かめる。
+     * 時が1桁の形を通す誤りが分かるように、出勤を時が1桁の時刻にする。
      *
      * @return void 返す値はない
      */
@@ -184,8 +180,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 出勤 19:00、退勤 18:00 なら、new_clock_out に「出勤時間もしくは退勤時間が不適切な値です」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で出勤 19:00、退勤 18:00 を送り、rules() が new_clock_out の after:new_clock_in で止めて、エラーが出て、申請ができないかを見る。
+     * 一般ユーザーが送る出勤が退勤より後なら、rules() が退勤に時刻の誤りの文言を出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -198,8 +193,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 送る人が管理者で出勤 19:00、退勤 18:00 でも、new_clock_out に「出勤時間もしくは退勤時間が不適切な値です」が出ることを確かめる。
-     * 管理者が一般ユーザーの勤怠に POST /attendance/{id} で出勤 19:00、退勤 18:00 を送り、rules() が new_clock_out の after:new_clock_in で止めて、エラーが出て、勤怠が変わらないかを見る。
+     * 管理者が送る出勤が退勤より後でも、rules() が退勤に時刻の誤りの文言を出し、勤怠が変わらないことを確かめる。
+     * 管理者が勤怠を直すときも同じ決まりで止めることを要件が求めるため、管理者として送る。
      *
      * @return void 返す値はない
      */
@@ -212,8 +207,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * new_clock_out が空なら、new_clock_out に「退勤時間を入力してください」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で new_clock_out を空にして送り、rules() が new_clock_out の required で止めて、「退勤時間を入力してください」が出て、申請ができないかを見る。
+     * 退勤が空なら、rules() が退勤の入力を求める文言を出し、申請ができないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -226,8 +220,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * new_clock_out が 18:00:00 なら、new_clock_out に「出勤時間もしくは退勤時間が不適切な値です」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で new_clock_out を 18:00:00 にして送り、rules() が new_clock_out の date_format:H:i で止めて、エラーが出て、申請ができないかを見る。
+     * 退勤が時と分だけの形でないなら、rules() が退勤に時刻の誤りの文言を出すことを確かめる。
+     * 秒まで付けた形を通す誤りが分かるように、退勤に秒を付ける。
      *
      * @return void 返す値はない
      */
@@ -240,8 +234,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 出勤と退勤が同じ 09:00 なら、new_clock_out に「出勤時間もしくは退勤時間が不適切な値です」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で出勤と退勤を同じ 09:00 にして送り、rules() が new_clock_out の after:new_clock_in で止めて、エラーが出て、申請ができないかを見る。
+     * 出勤と退勤が同じ時刻なら、rules() が退勤に時刻の誤りの文言を出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -254,8 +247,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 出勤 09:00 で休憩の入りが 08:59 なら、new_break_in.0 に「休憩時間が不適切な値です」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で休憩の入りを 08:59 にして送り、rules() が new_break_in.* の after_or_equal:new_clock_in で止めて、「休憩時間が不適切な値です」が出て、申請ができないかを見る。
+     * 休憩の入りが出勤より前なら、rules() が入りに休憩の誤りの文言を出すことを確かめる。
+     * 出勤と同じ時刻の入りとの境目で止めるかが分かるように、休憩の入りを出勤の1分前にする。
      *
      * @return void 返す値はない
      */
@@ -268,8 +261,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 退勤 18:00 で休憩の入りが 18:01、戻りが 13:00 なら、new_break_in.0 に「休憩時間が不適切な値です」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で休憩の入り 18:01、戻り 13:00 を送り、rules() が new_break_in.* の before_or_equal:new_clock_out で止めて、入りと戻りにエラーが出て、申請ができないかを見る。
+     * 一般ユーザーが送る休憩の入りが退勤より後なら、rules() が入りに休憩の誤りの文言を出すことを確かめる。
+     * 退勤と同じ時刻の入りとの境目で止めるかが分かるように、休憩の入りを退勤の1分後にする。
      *
      * @return void 返す値はない
      */
@@ -285,8 +278,9 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 送る人が管理者で休憩の入りが 18:01、戻りが 13:00 でも、new_break_in.0 に「休憩時間が不適切な値です」が出ることを確かめる。
-     * 管理者が一般ユーザーの勤怠に POST /attendance/{id} で休憩の入り 18:01、戻り 13:00 を送り、rules() が new_break_in.* の before_or_equal:new_clock_out で止めて、入りと戻りにエラーが出て、勤怠が変わらないかを見る。
+     * 管理者が送る休憩の入りが退勤より後でも、rules() が入りに休憩の誤りの文言を出し、勤怠が変わらないことを確かめる。
+     * 管理者が勤怠を直すときも同じ決まりで止めることを要件が求めるため、管理者として送る。
+     * 退勤と同じ時刻の入りとの境目で止めるかが分かるように、休憩の入りを退勤の1分後にする。
      *
      * @return void 返す値はない
      */
@@ -302,8 +296,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 休憩の入りが退勤と同じ 18:00 で戻りが空なら、new_break_in.0 にエラーが出ないことを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で休憩の入りを 18:00、戻りを空にして送り、rules() が before_or_equal:new_clock_out で入りを通して、戻りにだけ「休憩時間が不適切な値です」が出て、申請ができないかを見る。
+     * 休憩の入りが退勤と同じ時刻で戻りが空なら、rules() が入りを通し、戻りにだけ休憩の誤りの文言を出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -317,8 +310,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 休憩の入りが空で戻りが 13:00 なら、new_break_in.0 に「休憩時間が不適切な値です」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で休憩の入りを空、戻りを 13:00 にして送り、rules() が new_break_in.* の required_with:new_break_out.* で止めて、エラーが出て、申請ができないかを見る。
+     * 休憩の戻りだけがあって入りが空なら、rules() が入りに休憩の誤りの文言を出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -331,8 +323,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 休憩の入りが 12:00:00 なら、new_break_in.0 に「休憩時間が不適切な値です」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で休憩の入りを 12:00:00 にして送り、rules() が new_break_in.* の date_format:H:i で止めて、「休憩時間が不適切な値です」が出て、申請ができないかを見る。
+     * 休憩の入りが時と分だけの形でないなら、rules() が入りに休憩の誤りの文言を出すことを確かめる。
+     * 秒まで付けた形を通す誤りが分かるように、休憩の入りに秒を付ける。
      *
      * @return void 返す値はない
      */
@@ -345,8 +337,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * new_break_in が文字 abc なら、/attendance/{id} へ戻り、new_break_in にエラーが出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で new_break_in を文字 abc にして送り、rules() が new_break_in の array で止めて、/attendance/{id} へ戻り、申請ができないかを見る。
+     * 休憩の入りを配列でなく文字で送ると、rules() が止めて勤怠詳細に移し、休憩の入りにエラーを出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -360,8 +351,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * new_break_out が文字 abc なら、/attendance/{id} へ戻り、new_break_out にエラーが出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で new_break_out を文字 abc にして送り、rules() が new_break_out の array で止めて、/attendance/{id} へ戻り、申請ができないかを見る。
+     * 休憩の戻りを配列でなく文字で送ると、rules() が止めて勤怠詳細に移し、休憩の戻りにエラーを出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -375,8 +365,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * comment が配列 ['a'] なら、/attendance/{id} へ戻り、comment に「備考が不適切な値です」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で comment を配列 ['a'] にして送り、rules() が comment の string で止めて、/attendance/{id} へ戻り、「備考が不適切な値です」が出て、申請ができないかを見る。
+     * 備考を文字でなく配列で送ると、rules() が止めて勤怠詳細に移し、備考に誤りの文言を出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -390,8 +379,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 休憩の入りが 12:00 で戻りが空なら、new_break_out.0 に「休憩時間が不適切な値です」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で休憩の入りを 12:00、戻りを空にして送り、rules() が new_break_out.* の required_with:new_break_in.* で止めて、エラーが出て、申請ができないかを見る。
+     * 休憩の入りだけがあって戻りが空なら、rules() が戻りに休憩の誤りの文言を出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -404,8 +392,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 休憩の戻りが秒まである時刻なら、new_break_out.0 に「休憩時間が不適切な値です」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で休憩の入りを 12:00、戻りを 13:00:00 にして送り、rules() が new_break_out.* の date_format:H:i で止めて、「休憩時間が不適切な値です」が出て、申請ができないかを見る。
+     * 休憩の戻りが時と分だけの形でないなら、rules() が戻りに休憩の誤りの文言を出すことを確かめる。
+     * 秒まで付けた形を通す誤りが分かるように、休憩の戻りに秒を付ける。
      *
      * @return void 返す値はない
      */
@@ -418,8 +406,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 退勤 18:00 で休憩の戻りが 18:30 なら、new_break_out.0 に「休憩時間もしくは退勤時間が不適切な値です」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で休憩の戻りを 18:30 にして送り、rules() が new_break_out.* の before_or_equal:new_clock_out で止めて、エラーが出て、申請ができないかを見る。
+     * 一般ユーザーが送る休憩の戻りが退勤より後なら、rules() が戻りに休憩か退勤の誤りの文言を出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -432,8 +419,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 送る人が管理者で休憩の入りが 12:00、戻りが 18:30 でも、new_break_out.0 に「休憩時間もしくは退勤時間が不適切な値です」が出ることを確かめる。
-     * 管理者が一般ユーザーの勤怠に POST /attendance/{id} で休憩の戻りを 18:30 にして送り、rules() が new_break_out.* の before_or_equal:new_clock_out で止めて、エラーが出て、勤怠が変わらないかを見る。
+     * 管理者が送る休憩の戻りが退勤より後でも、rules() が戻りに休憩か退勤の誤りの文言を出し、勤怠が変わらないことを確かめる。
+     * 管理者が勤怠を直すときも同じ決まりで止めることを要件が求めるため、管理者として送る。
      *
      * @return void 返す値はない
      */
@@ -446,8 +433,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 1行目が休憩 12:00〜13:00、2行目が入り 15:00、戻り 12:30 なら、new_break_out.1 にエラーが出て、1行目にエラーが出ないことを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で2行目に入り 15:00、戻り 12:30 を足して送り、rules() が after:new_break_in.* で同じ行の入りと比べて、2行目の戻りにだけエラーが出て、申請ができないかを見る。
+     * 休憩が2行あるとき、rules() が戻りを同じ行の入りと比べ、2行目の戻りにだけエラーを出すことを確かめる。
+     * 他の行の入りと比べる誤りが分かるように、2行目の戻りを1行目の入りより後で2行目の入りより前にする。
      *
      * @return void 返す値はない
      */
@@ -461,8 +448,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 休憩の入りと戻りが同じ 12:00 なら、new_break_out.0 に「休憩時間が不適切な値です」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で休憩の入りと戻りを同じ 12:00 にして送り、rules() が new_break_out.* の after:new_break_in.* で止めて、エラーが出て、申請ができないかを見る。
+     * 休憩の入りと戻りが同じ時刻なら、rules() が戻りに休憩の誤りの文言を出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -475,8 +461,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * comment が空なら、comment に「備考を記入してください」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で comment を空にして送り、rules() が comment の required で止めて、「備考を記入してください」が出て、申請ができないかを見る。
+     * 一般ユーザーが送る備考が空なら、rules() が備考の記入を求める文言を出し、申請ができないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -489,8 +474,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 送る人が管理者で comment が空でも、comment に「備考を記入してください」が出ることを確かめる。
-     * 管理者が一般ユーザーの勤怠に POST /attendance/{id} で comment を空にして送り、rules() が comment の required で止めて、「備考を記入してください」が出て、勤怠が変わらないかを見る。
+     * 管理者が送る備考が空でも、rules() が備考の記入を求める文言を出し、勤怠が変わらないことを確かめる。
+     * 管理者が勤怠を直すときも同じ決まりで止めることを要件が求めるため、管理者として送る。
      *
      * @return void 返す値はない
      */
@@ -503,8 +488,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * comment が256文字なら、comment に「備考は255文字以内で入力してください」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で comment を256文字にして送り、rules() が comment の max:255 で止めて、「備考は255文字以内で入力してください」が出て、申請ができないかを見る。
+     * 備考が上限の文字数を超えると、rules() が文字数の上限を伝える文言を出すことを確かめる。
+     * 上限ちょうどの文字数との境目で止めるかが分かるように、備考を上限より1文字多くする。
      *
      * @return void 返す値はない
      */
@@ -517,8 +502,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 休憩が 12:00〜13:00 と 13:00〜13:30 なら、エラーにならず、申請が1行できることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で休憩 12:00〜13:00 と 13:00〜13:30 を送り、withValidator() が重なっていないとして通して、申請が1行できるかを見る。
+     * 前の休憩の戻りと同じ時刻に次の休憩が入るなら、withValidator() が重なっていないとして通し、申請ができることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -531,8 +515,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 休憩が 12:00〜13:00 と 12:59〜13:30 なら、new_break_in.1 に「休憩時間が不適切な値です」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で休憩 12:00〜13:00 と 12:59〜13:30 を送り、withValidator() が重なっているとして止めて、2行目の入りにエラーが出て、申請ができないかを見る。
+     * 次の休憩が前の休憩の戻りより前に入るなら、withValidator() が2行目の入りに休憩の誤りの文言を出すことを確かめる。
+     * 戻りと同じ時刻の入りとの境目で止めるかが分かるように、2行目の入りを1行目の戻りの1分前にする。
      *
      * @return void 返す値はない
      */
@@ -545,8 +529,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 1行目が休憩 12:00〜13:00、2行目が入り 12:30、戻り abc なら、new_break_in.1 に重なりのエラーが出ないことを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で2行目に入り 12:30、戻り abc を足して送り、withValidator() が重なりを比べずに、new_break_out.1 にだけエラーが出て、申請ができないかを見る。
+     * 休憩の時刻の形に誤りがあるとき、withValidator() が休憩どうしの重なりを比べないことを確かめる。
+     * 重なりを比べていれば2行目の入りにもエラーが出て誤りが分かるように、2行目の入りを1行目の休憩の中の時刻にする。
      *
      * @return void 返す値はない
      */
@@ -560,8 +544,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 1行目が休憩 12:30〜13:30、2行目が休憩 12:00〜13:00 なら、new_break_in.0 に「休憩時間が不適切な値です」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で休憩 12:30〜13:30、12:00〜13:00 の順に送り、withValidator() が入りの早い順に並べ替えて比べて、1行目の入りにエラーが出て、申請ができないかを見る。
+     * 休憩が入りの早い順に並んでいなくても、withValidator() が入りの順に並べ替えて比べ、重なった休憩の入りにエラーを出すことを確かめる。
+     * 並べ替えずに比べるとエラーが2行目の入りに出て誤りが分かるように、入りの遅い休憩を1行目にして送る。
      *
      * @return void 返す値はない
      */
@@ -574,8 +558,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 休憩が 12:00〜15:00、13:00〜13:30、14:00〜14:30 なら、new_break_in.1 と new_break_in.2 に「休憩時間が不適切な値です」が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} でその3行の休憩を送り、withValidator() がそれまでで一番遅い戻りと比べて、2行目と3行目の入りにエラーが出て、申請ができないかを見る。
+     * 長い休憩の中に短い休憩が2つあるとき、withValidator() がそれまでで一番遅い戻りと比べ、2つの短い休憩の入りにエラーを出すことを確かめる。
+     * 直前の休憩の戻りと比べると3行目の重なりを見逃して誤りが分かるように、3行目の休憩を2行目の戻りより後で1行目の戻りより前にする。
      *
      * @return void 返す値はない
      */
@@ -594,7 +578,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 一般ユーザーが 2026-06-02 に、自分の 2026-06-01 の勤怠（09:00〜18:00、休憩 12:00〜13:00、申請なし）に修正の値を送る。条件に書いていない項目は、正しい値を送る。
+     * 一般ユーザーとその人の勤怠を作り、正しい値の一部を変えて勤怠詳細から送った応答を返す。
+     * 入力の誤りで勤怠詳細に移るかを確かめられるように、送る前の画面を勤怠詳細にする。
      *
      * @param  array<string, mixed>  $overrides  正しい値から変える項目と値
      * @return TestResponse 送った後の応答
@@ -610,7 +595,8 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 管理者が 2026-06-02 に、一般ユーザーの 2026-06-01 の勤怠（09:00〜18:00、休憩 12:00〜13:00）に直した値を送る。条件に書いていない項目は、正しい値を送る。
+     * 管理者と一般ユーザーの勤怠を作り、管理者として正しい値の一部を変えて勤怠詳細から送った応答を返す。
+     * 入力の誤りで勤怠詳細に移るかを確かめられるように、送る前の画面を勤怠詳細にする。
      *
      * @param  array<string, mixed>  $overrides  正しい値から変える項目と値
      * @return TestResponse 送った後の応答
@@ -627,7 +613,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 2026-06-02 に固定し、その人の 2026-06-01 の勤怠（09:00〜18:00、休憩 12:00〜13:00）を作る。
+     * 今の日時を 2026-06-02 10:00 に固定し、渡したユーザーの 2026-06-01 の勤怠（09:00〜18:00、休憩 12:00〜13:00）を作ってプロパティの attendanceRecord に入れる。
      *
      * @param  User  $user  勤怠の持ち主
      * @return void 返す値はない
@@ -650,6 +636,7 @@ class AttendanceDetailRequestTest extends TestCase
 
     /**
      * 勤怠詳細の画面から送る正しい値（出勤 09:00、退勤 18:00、休憩1行 12:00〜13:00、追加用の両方空の行）を返す。
+     * 勤怠詳細のフォームは休憩を足すための空の行も送るため、休憩の入りと戻りの最後に両方空の行を入れる。
      *
      * @param  string  $comment  備考
      * @return array<string, mixed> 送る値
@@ -666,7 +653,7 @@ class AttendanceDetailRequestTest extends TestCase
     }
 
     /**
-     * 管理者の送った値が誤っていたので、勤怠が 09:00〜18:00 のまま変わっていないかを確かめる。
+     * 管理者の直しが止められたときに、勤怠の出勤と退勤が作ったときの 09:00〜18:00 のままかを確かめる。
      *
      * @return void 返す値はない
      */

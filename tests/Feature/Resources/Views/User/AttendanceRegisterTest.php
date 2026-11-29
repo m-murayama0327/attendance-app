@@ -12,8 +12,7 @@ class AttendanceRegisterTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 一般ユーザーが勤怠登録画面を開くと、打刻のフォームの送り先と見出しが出て、日付と時刻の欄が読み取りだけになることを確かめる。
-     * 一般ユーザーが GET /attendance を送り、attendance-register.blade.php がフォームと見出しを出して、200 で action="/attendance" が出て、見出し「勤怠登録」が出て、日付と時刻の欄に readonly が付くかを見る。
+     * 一般ユーザーが勤怠登録画面を開くと、attendance-register.blade.php が打刻のフォームの送り先と見出しを出し、日付と時刻の欄を読み取りだけにすることを確かめる。
      *
      * @return void 返す値はない
      */

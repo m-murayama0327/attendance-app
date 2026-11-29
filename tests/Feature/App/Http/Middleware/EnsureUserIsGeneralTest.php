@@ -11,8 +11,7 @@ class EnsureUserIsGeneralTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 開く人が管理者なら、403 が返ることを確かめる。
-     * 管理者が GET /attendance を送り、handle() が一般ユーザーでない人を止めて、403 が返るかを見る。
+     * 管理者が一般ユーザーの画面を開くと、handle() が止めて禁止の応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -26,8 +25,7 @@ class EnsureUserIsGeneralTest extends TestCase
     }
 
     /**
-     * 開く人が一般ユーザーなら、止められずに 200 で開けることを確かめる。
-     * 一般ユーザーが GET /attendance を送り、handle() が止めずに次の処理へ進めて、200 で user.attendance-register が返るかを見る。
+     * 一般ユーザーが一般ユーザーの画面を開くと、handle() が止めずに次の処理へ進めることを確かめる。
      *
      * @return void 返す値はない
      */

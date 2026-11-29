@@ -13,8 +13,8 @@ class StaffAttendanceListTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 開く日が 2026-06-03 で行の日付が 2026-06-02（昨日）なら、勤怠がない日の行に「詳細」のリンクが出ることを確かめる。
-     * 一般ユーザーの 2026-06-02 の勤怠がないときに、管理者が 2026-06-03 に GET /admin/attendance/staff/{id} を送り、staff-attendance-list.blade.php が @elseif で行の日付を今日と比べて、200 で /admin/attendance/staff/{id}/date/2026-06-02 の「詳細」のリンクが出るかを見る。
+     * 行の日付が昨日のときに管理者がスタッフ別勤怠一覧を開くと、staff-attendance-list.blade.php が勤怠がない日の行に詳細のリンクを出すことを確かめる。
+     * 昨日と今日の境目でリンクの出し分けを誤ると分かるように、行の日付を開く日の前日にする。
      *
      * @return void 返す値はない
      */
@@ -31,8 +31,8 @@ class StaffAttendanceListTest extends TestCase
     }
 
     /**
-     * 開く日も行の日付も 2026-06-03（今日）なら、勤怠がない日の行に /admin/attendance/staff/{id}/date/2026-06-03 が出ないことを確かめる。
-     * 一般ユーザーの 2026-06-03 の勤怠がないときに、管理者が 2026-06-03 に GET /admin/attendance/staff/{id} を送り、staff-attendance-list.blade.php が @elseif で行の日付を今日と比べて、200 で /admin/attendance/staff/{id}/date/2026-06-03 が出ないかを見る。
+     * 行の日付が今日のときに管理者がスタッフ別勤怠一覧を開くと、staff-attendance-list.blade.php が勤怠がない日の行に詳細のリンクを出さないことを確かめる。
+     * 昨日と今日の境目でリンクの出し分けを誤ると分かるように、行の日付を開く日と同じ日にする。
      *
      * @return void 返す値はない
      */
@@ -49,8 +49,7 @@ class StaffAttendanceListTest extends TestCase
     }
 
     /**
-     * 退勤の打刻漏れの日は、その日の行の退勤、休憩、合計の欄が空で出ることを確かめる。
-     * 一般ユーザーの 2026-06-01 の勤怠（出勤 09:00:00）の退勤がないときに、管理者が 2026-06-15 に GET /admin/attendance/staff/{id} を送り、staff-attendance-list.blade.php が行の退勤、休憩、合計の欄を空にして、200 で 06/01 の行で、出勤 09:00 の後の退勤、休憩、合計の欄が空で出るかを見る。
+     * 退勤の打刻漏れの日があるときに管理者がスタッフ別勤怠一覧を開くと、staff-attendance-list.blade.php がその日の退勤、休憩、合計の欄を空で出すことを確かめる。
      *
      * @return void 返す値はない
      */

@@ -16,8 +16,7 @@ class AttendanceRecordSeederTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * UserSeeder の7人がいるときに AttendanceRecordSeeder を流すと、7人とも勤怠が1行以上あって土日の勤怠がないことを確かめる。
-     * UserSeeder を流した後に、2026-11-20 に AttendanceRecordSeeder を流し、run() が1人ずつ今日より前の平日に勤怠を作って、7人とも勤怠が1行以上あって全部の勤怠の日付が土日でないかを見る。
+     * UserSeeder の人がいるときに流すと、run() が全員に今日より前の平日の勤怠を作り、土日の勤怠を作らないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -34,8 +33,8 @@ class AttendanceRecordSeederTest extends TestCase
     }
 
     /**
-     * 2026-07-31（金）に流すと、user1 以外の6人の勤怠が 2026-02-02〜2026-07-30 の平日の129日に入ることを確かめる。
-     * UserSeeder を流した後に、2026-07-31 に AttendanceRecordSeeder を流し、run() が5か月前の月の初めから昨日までの平日に勤怠を作って、6人の勤怠の日付が 2026-02-02〜2026-07-30 の平日の129日かを見る。
+     * 月末の日に流すと、run() が user1 以外の人の勤怠を5か月前の月の初めから昨日までの平日に作ることを確かめる。
+     * 5か月を引いても月があふれないかが分かるように、流す日を31日にする。
      *
      * @return void 返す値はない
      */
@@ -54,8 +53,8 @@ class AttendanceRecordSeederTest extends TestCase
     }
 
     /**
-     * 2026-11-02（月）に流すと、user1 以外の6人の勤怠が 2026-06-01〜2026-10-30 の平日の110日に入ることを確かめる。
-     * UserSeeder を流した後に、2026-11-02 に AttendanceRecordSeeder を流し、run() が5か月前の月の初めから前の月の終わりまでの平日に勤怠を作って、6人の勤怠の日付が 2026-06-01〜2026-10-30 の平日の110日かを見る。
+     * 月の最初の平日に流すと、run() が user1 以外の人の勤怠を5か月前の月の初めから前の月の終わりまでの平日に作ることを確かめる。
+     * 昨日が前の月の日になる場面が分かるように、流す日を月の最初の平日にする。
      *
      * @return void 返す値はない
      */
@@ -74,8 +73,8 @@ class AttendanceRecordSeederTest extends TestCase
     }
 
     /**
-     * 2027-01-15（金）に流すと、user1 以外の6人の勤怠が前の年の 2026-08-03〜2027-01-14 の平日の119日に入ることを確かめる。
-     * UserSeeder を流した後に、2027-01-15 に AttendanceRecordSeeder を流し、run() が前の年の5か月前の月の初めから昨日までの平日に勤怠を作って、6人の勤怠の日付が 2026-08-03〜2027-01-14 の平日の119日かを見る。
+     * 年の最初の月に流すと、run() が user1 以外の人の勤怠を前の年の5か月前の月の初めから昨日までの平日に作ることを確かめる。
+     * 5か月を引くと前の年になる場面が分かるように、流す日を1月にする。
      *
      * @return void 返す値はない
      */
@@ -94,8 +93,7 @@ class AttendanceRecordSeederTest extends TestCase
     }
 
     /**
-     * user1 の勤怠は、seedIntentionalData() で作る勤怠だけになることを確かめる。
-     * UserSeeder を流した後に、2026-11-20 に AttendanceRecordSeeder を流し、run() が user1 を通常の勤怠を作るユーザーから除いて、user1 の勤怠が92行（2026-10 までの75行と 2026-11 の17行）だけで、user1 以外の6人とも勤怠が1行以上あるかを見る。
+     * 流すと、run() が user1 を通常の勤怠を作る人から除き、user1 の勤怠を seedIntentionalData() で作る勤怠だけにすることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -116,8 +114,7 @@ class AttendanceRecordSeederTest extends TestCase
     }
 
     /**
-     * 2026-11-20 に流すと、user1 以外の人の勤怠に遅刻、早退、長時間労働、退勤なし、休憩なし、休憩2回の勤怠と勤怠のない平日が混ざることを確かめる。
-     * UserSeeder を流した後に、2026-11-20 に AttendanceRecordSeeder を流し、resolveTimes() が $kind を割り切る数ごとに違う時刻を返して、user1 以外の人に6種類の勤怠があって行の数が744行より少ないかを見る。
+     * 流すと、resolveTimes() が user1 以外の人の勤怠に遅刻、早退、長時間労働、退勤なし、休憩なし、休憩2回の勤怠と勤怠のない平日を混ぜることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -136,13 +133,13 @@ class AttendanceRecordSeederTest extends TestCase
         $this->assertTrue($queryOtherRecords()->whereNull('clock_out')->exists());
         $this->assertTrue($queryOtherRecords()->doesntHave('breaks')->exists());
         $this->assertTrue($queryOtherRecords()->has('breaks', '=', 2)->exists());
-        // 2026-06-01〜2026-11-19 の土日を除く日は124日なので、6人が全部の日に勤怠を持てば744行になる。
+        // 2026-06-01〜2026-11-19 の土日を除く日は124日ある。
+        // 6人が全部の日に勤怠を持つと744行になるため、勤怠のない平日が混ざれば744行より少なくなる。
         $this->assertLessThan(744, $queryOtherRecords()->count());
     }
 
     /**
-     * 2026-11-20 に流すと、user1 以外の人の勤怠に遅刻、早退、長時間労働、打刻漏れのどれでもない通常の日の勤怠があることを確かめる。
-     * UserSeeder を流した後に、2026-11-20 に AttendanceRecordSeeder を流し、resolveTimes() がどの数でも割り切れない日に通常の時刻を返して、user1 以外の人に3つのフラグが false で clock_out があり休憩が1行の勤怠があるかを見る。
+     * 流すと、resolveTimes() が user1 以外の人の勤怠に遅刻、早退、長時間労働、打刻漏れのどれでもない通常の日の勤怠を作ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -164,8 +161,8 @@ class AttendanceRecordSeederTest extends TestCase
     }
 
     /**
-     * 流す日が年の最初の月でなければ、月末の日でも、user1 の勤怠がマイ勤怠レポートの範囲の各月に作られることを確かめる。
-     * UserSeeder を流した後に、2026-07-31 に AttendanceRecordSeeder を流し、seedIntentionalData() が当月の1日から1〜5か月を引いた前の5か月の各月に15日ずつと当月に17日の勤怠を作って、user1 の勤怠が 2026-02〜2026-06 の各月に15行、2026-07 に17行かを見る。
+     * 年の最初の月でない月末の日に流すと、seedIntentionalData() が user1 の勤怠をマイ勤怠レポートの範囲の各月に作ることを確かめる。
+     * 前の月を引いても月があふれないかが分かるように、流す日を31日にする。
      *
      * @return void 返す値はない
      */
@@ -187,8 +184,8 @@ class AttendanceRecordSeederTest extends TestCase
     }
 
     /**
-     * 流す日が年の最初の月の日でも、user1 の勤怠が前の年の月にも作られることを確かめる。
-     * UserSeeder を流した後に、2027-01-15 に AttendanceRecordSeeder を流し、seedIntentionalData() が年をまたいで前の年の月にも15日ずつ勤怠を作って、user1 の勤怠が 2026-08〜2026-12 の各月に15行、2027-01 に17行かを見る。
+     * 年の最初の月に流すと、seedIntentionalData() が user1 の勤怠を前の年の月にも作ることを確かめる。
+     * 前の月を引くと前の年になる場面が分かるように、流す日を1月にする。
      *
      * @return void 返す値はない
      */
@@ -210,8 +207,7 @@ class AttendanceRecordSeederTest extends TestCase
     }
 
     /**
-     * user1 の勤怠の勤務時間、残業時間、当月のフラグがマイ勤怠レポートの要件の内訳どおりになることを確かめる。
-     * UserSeeder を流した後に、2026-11-20 に AttendanceRecordSeeder を流し、seedIntentionalData() が要件の内訳で渡された user1 の勤怠を作って勤務時間とフラグを計算し、user1 の勤怠の work_minutes の合計が 44640、overtime_minutes の合計が 600、2026-11 の勤怠で is_late_arrival が true の行が2行、is_early_departure が true の行が1行、is_long_work が true の行が1行で、user1 の勤怠が92行、work_minutes の合計を92で割った値の小数を切り捨てると 485（8 時間 5 分）、user1 の全部の勤怠に休憩 12:00〜13:00 が1行あるかを見る。
+     * 流すと、seedIntentionalData() が user1 の勤怠の勤務時間、残業時間、当月のフラグをマイ勤怠レポートの要件の内訳どおりにすることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -239,8 +235,8 @@ class AttendanceRecordSeederTest extends TestCase
     }
 
     /**
-     * 今日が平日なら、user1 の当月の勤怠は今日を除いた日に作られることを確かめる。
-     * UserSeeder を流した後に、2026-11-02 に AttendanceRecordSeeder を流し、pickWeekdays() が今日を選ぶ日から除いて、user1 の 2026-11 の勤怠が 2026-11-03〜2026-11-25 の土日を除く17日にあり、2026-11-02 の勤怠がないかを見る。
+     * 今日が平日のときに流すと、pickWeekdays() が user1 の当月の勤怠を今日を除いた日に作ることを確かめる。
+     * 今日を除かなければ今日に勤怠ができて誤りが分かるように、流す日を月の最初の平日にする。
      *
      * @return void 返す値はない
      */
@@ -262,8 +258,7 @@ class AttendanceRecordSeederTest extends TestCase
     }
 
     /**
-     * 今日が土日なら、user1 の当月の勤怠は月の最初の平日から作られることを確かめる。
-     * UserSeeder を流した後に、2026-11-07 に AttendanceRecordSeeder を流し、pickWeekdays() が除く日のないまま月の最初の平日から選んで、user1 の 2026-11 の勤怠が 2026-11-02〜2026-11-24 の土日を除く17日にあるかを見る。
+     * 今日が土日のときに流すと、pickWeekdays() が user1 の当月の勤怠を月の最初の平日から作ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -283,8 +278,7 @@ class AttendanceRecordSeederTest extends TestCase
     }
 
     /**
-     * user1 の前の月の勤怠は、月の初めから土日を除いた日に作られることを確かめる。
-     * UserSeeder を流した後に、2026-11-20 に AttendanceRecordSeeder を流し、pickWeekdays() が前の月の初めから土日を除く日を古い順に15日選んで、user1 の 2026-10 の勤怠が 2026-10-01〜2026-10-21 の土日を除く15日にあるかを見る。
+     * 流すと、pickWeekdays() が user1 の前の月の勤怠を月の初めから土日を除いた日に作ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -304,8 +298,8 @@ class AttendanceRecordSeederTest extends TestCase
     }
 
     /**
-     * user1 以外の6人の勤怠の日付を、重なりを除いて古い順に返す。
-     * 出勤の打刻漏れの日はユーザーの番号で変わるので、1人ではなく6人をまとめて見ると、範囲のどの平日もだれかの勤怠に入る。
+     * user1 以外の6人の勤怠の日付を重なりを除いて古い順に返す。
+     * 出勤の打刻漏れの日はユーザーの番号で変わるため、範囲のどの平日もだれかの勤怠に入るように、1人ではなく6人の日付をまとめる。
      *
      * @return Collection<int, string> 日付（Y-m-d）
      */

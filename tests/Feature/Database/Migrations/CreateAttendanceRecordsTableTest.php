@@ -13,8 +13,7 @@ class CreateAttendanceRecordsTableTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * is_late_arrival、is_early_departure、is_long_work を渡さずに勤怠を作ると、3つとも false になることを確かめる。
-     * テストから AttendanceRecordFactory で3つのフラグを渡さずに 2026-06-01 の勤怠を作って fresh() で読み直し、up() が既定の値の false を書いて、3つのフラグが false かを見る。
+     * 3つのフラグを渡さずに勤怠を作ると、up() が3つのフラグに既定の false を入れることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -31,8 +30,7 @@ class CreateAttendanceRecordsTableTest extends TestCase
     }
 
     /**
-     * 勤怠があるユーザーを消すと、QueryException（Cannot delete or update a parent row）になることを確かめる。
-     * 2026-06-01 の勤怠があるときに、テストからユーザーの delete() を呼び、up() が user_id の外部キーの restrictOnDelete() で消す処理を止めて、QueryException になるかを見る。
+     * 勤怠があるユーザーを消そうとすると、up() が付けた user_id の外部キーが消す処理を止めることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -49,8 +47,8 @@ class CreateAttendanceRecordsTableTest extends TestCase
     }
 
     /**
-     * ある人の 2026-06-01 の勤怠があるときに別の人の 2026-06-01 の勤怠を作ると、2人の勤怠が attendance_records にあることを確かめる。
-     * ある人の 2026-06-01 の勤怠があるときに、テストから別の人の 2026-06-01 の勤怠を作り、up() のユニーク制約が user_id と date の組で重なりを調べて、2人の勤怠が attendance_records にあるかを見る。
+     * ある人の勤怠がある日に別の人の勤怠を作ると、up() のユニーク制約が止めずに2人の勤怠を残すことを確かめる。
+     * ユニーク制約を日付だけに付ける誤りが分かるように、2人の勤怠の日付を同じ日にする。
      *
      * @return void 返す値はない
      */
@@ -67,8 +65,7 @@ class CreateAttendanceRecordsTableTest extends TestCase
     }
 
     /**
-     * 同じ人の 2026-06-01 の勤怠を2行作ると、QueryException（Duplicate entry）になることを確かめる。
-     * ある人の 2026-06-01 の勤怠があるときに、テストから同じ人の 2026-06-01 の勤怠を作り、up() のユニーク制約が2行目を止めて、QueryException になるかを見る。
+     * 同じ人の同じ日の勤怠を2行作ろうとすると、up() のユニーク制約が2行目を止めることを確かめる。
      *
      * @return void 返す値はない
      */

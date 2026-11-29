@@ -16,7 +16,7 @@ class User extends Authenticatable implements MustVerifyEmail
 {
     use HasApiTokens, HasFactory, Notifiable;
 
-    // 提供された Blade が打刻の状態をこの文字で比べるので、値の文字は変えない
+    // 提供された Blade が打刻の状態をこの文字で比べるため、定数の値の文字を変えない。
     public const STATUS_OFF_DUTY = '勤務外';
 
     public const STATUS_WORKING = '出勤中';
@@ -100,7 +100,7 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * 今日の勤怠を返す。今日の行がなければ null を返す。
+     * 今日の勤怠を返す。
      *
      * @return AttendanceRecord|null 今日の勤怠
      */
@@ -111,7 +111,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * 今日の勤怠と休憩から、勤務外、出勤中、休憩中、退勤済のどれかを返す。
-     * 打刻の状態の表示と打刻の処理が、同じ決め方を使うためのメソッド。
+     * 打刻の状態の表示と打刻の処理で状態の決め方をそろえるため、決め方をこのメソッドにまとめる。
      *
      * @param  AttendanceRecord|null  $attendanceRecord  今日の勤怠（今日の行がなければ null）
      * @return string 打刻の状態の文字（STATUS_ で始まる定数のどれか）
@@ -134,7 +134,7 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * ログインした後とトップページで移す先のパスを返す。管理者は勤怠一覧画面（管理者）、一般ユーザーは打刻画面にする。
+     * ログインした後とトップページで移す先のパスを返す。
      *
      * @return string 移す先のパス
      */
@@ -144,8 +144,8 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * 今日の勤怠と休憩から、勤務外、出勤中、休憩中、退勤済のどれかを返す（`$user->attendance_status` で読む）。
-     * 打刻の直後に古い状態を出さないよう、読むたびにデータベースを読む。
+     * 今日の勤怠と休憩から、勤務外、出勤中、休憩中、退勤済のどれかを返す。
+     * 打刻の直後に古い状態を出さないように、読むたびに今日の勤怠をデータベースから読む。
      *
      * @return Attribute<string, never> 打刻の状態の文字
      */

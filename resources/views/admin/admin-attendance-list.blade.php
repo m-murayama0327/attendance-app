@@ -61,7 +61,7 @@
             </td>
         </tr>
         @else
-        {{-- まだ勤怠を登録していない人が分かるよう、勤怠がない人も名前だけの行を出す --}}
+        {{-- まだ勤怠を登録していない人を管理者が見分けられるように、勤怠がない一般ユーザーも名前だけの行を出す。 --}}
         <tr class="table__row">
             <td class="table__description">
                 <p class="table__description--item">{{ $user->name }}</p>

@@ -18,8 +18,7 @@ class ApplicationTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * fill() に is_approved を true で渡しても、is_approved が null のままであることを確かめる。
-     * テストから Application の fill() に is_approved を true で渡し、$fillable が is_approved を受け付けず、is_approved が null のままかを見る。
+     * fill() に承認の状態を渡しても、is_approved が空のままであることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -33,8 +32,8 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 保存した is_approved が既定の 0 なら、bool の false で読めることを確かめる。
-     * テストから is_approved を渡さずに申請を作って読み直し、$casts が is_approved を真偽値にして、false かを見る。
+     * is_approved を渡さずに作った申請を読み直すと、$casts が is_approved を false の真偽値にすることを確かめる。
+     * 作った直後のモデルにはデータベースが入れた既定の値が入らないため、申請をデータベースから読み直す。
      *
      * @return void 返す値はない
      */
@@ -46,8 +45,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 申請の user_id が申請した人の id なら、user() がそのユーザーを返すことを確かめる。
-     * テストから申請を作って Application の user を読み、user() が申請の user_id でユーザーを探して、申請した人を返すかを見る。
+     * user() が申請した人を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -60,8 +58,8 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 申請の休憩を入りの遅い順に作っても、break_in が 12:00:00、15:00:00 の順で返ることを確かめる。
-     * 申請の休憩を 15:00〜15:15、12:00〜13:00 の順に作ったときに、テストから proposalBreaks を読み、proposalBreaks() が break_in の昇順に並べるかを見る。
+     * proposalBreaks() が申請の休憩を入りの早い順に返すことを確かめる。
+     * 並べ替えていなければ15時の休憩が先に出て誤りが分かるように、15時の休憩を先に作る。
      *
      * @return void 返す値はない
      */
@@ -75,8 +73,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 他の申請の休憩があっても、1つ目の申請の行だけを返すことを確かめる。
-     * 2つの申請に申請の休憩が1行ずつあるときに、テストから1つ目の申請の proposalBreaks を読み、proposalBreaks() が application_id で絞って、1つ目の申請の行だけを返すかを見る。
+     * 他の申請の休憩があっても、proposalBreaks() がその申請の休憩だけを返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -91,8 +88,8 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 申請の created_at が違うなら、2026-06-03、2026-06-02、2026-06-01 の順で返すことを確かめる。
-     * created_at が 2026-06-01、2026-06-03、2026-06-02 の順に申請を作ったときに、テストから latestApplied() で読み、scopeLatestApplied() が新しい順に並べるかを見る。
+     * 申請日が違うとき、scopeLatestApplied() が申請を申請日の新しい順に並べることを確かめる。
+     * 作った順や id の順で並べる誤りが分かるように、申請を申請日の順と違う順に作る。
      *
      * @return void 返す値はない
      */
@@ -109,8 +106,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 申請の created_at が同じなら、id の大きい順で返すことを確かめる。
-     * created_at が 2026-06-02 10:00 の申請が2行あるときに、テストから latestApplied() で読み、scopeLatestApplied() が id の大きい順に並べるかを見る。
+     * 申請日が同じとき、scopeLatestApplied() が申請を id の大きい順に並べることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -123,8 +119,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * その人の申請がないなら、申請一覧に申請の行が1つも出ないことを確かめる。
-     * 申請がないときに、一般ユーザーが GET /stamp_correction_request/list を開き、listRowsFor() がその人の申請を探して、200 で申請の行が1つも出ないかを見る。
+     * 申請がないとき、一般ユーザーが申請一覧を開くと、listRowsFor() が行を返さず、表に申請の行が出ないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -139,8 +134,9 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 自分と他の人の承認待ちの申請があるなら、承認待ちの表に自分の申請だけが全部出ることを確かめる。
-     * 自分の 2026-06-01 と 2026-06-02 の勤怠に勤怠詳細から備考「自分の申請」で修正を送って作った2件の申請と、他の人の承認待ちの申請（備考「他の人の申請」）があるときに、一般ユーザーが 2026-06-05 に GET /stamp_correction_request/list を開き、listRowsFor() がその人の申請だけを選んで、200 で承認待ちの表に「承認待ち」と「自分の申請」が出て、「他の人の申請」が出ず、user.user-application-list が返り、自分の2件の申請（2026/06/01 と 2026/06/02）がどちらも承認待ちの表に出るかを見る。
+     * 自分と他の人の承認待ちの申請があるとき、一般ユーザーが申請一覧を開くと、listRowsFor() が自分の申請だけを全部返し、承認待ちの表に出ることを確かめる。
+     * 一般ユーザーが画面から送った申請が出るかが分かるように、申請を勤怠詳細から修正を送って作る。
+     * 1件だけを出す誤りが分かるように、自分の申請を2件作る。
      *
      * @return void 返す値はない
      */
@@ -173,8 +169,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 申請の日の勤怠がないなら、その申請の行に申請する日の「2026/06/01」が出ることを確かめる。
-     * 勤怠がない 2026-06-01 の申請があるときに、一般ユーザーが GET /stamp_correction_request/list を開き、listRowsFor() が申請の date で日付を作って、200 で「2026/06/01」と名前が出るかを見る。
+     * 申請の日の勤怠がないとき、一般ユーザーが申請一覧を開くと、listRowsFor() が申請の日付で対象日を出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -191,8 +186,8 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 申請の created_at の日が date と違うなら、申請日に created_at の「2026/06/02」が出ることを確かめる。
-     * date 2026-06-01、created_at 2026-06-02 の申請があるときに、一般ユーザーが GET /stamp_correction_request/list を開き、listRowsFor() が行を作って、申請日に「2026/06/02」が出て、名前、対象日、備考、申請日、リンクの順に出て、見出し「申請一覧」とタブの文字「承認待ち」「承認済み」が出て、「承認待ち」のタブの入力に checked が付き、2つの表のそれぞれで見出し「状態」「名前」「対象日時」「申請理由」「申請日時」「詳細」がこの順に出て、承認待ちの表の行の頭に状態「承認待ち」が出て、リンクの文字が「詳細」かを見る。
+     * 一般ユーザーが申請一覧を開くと、listRowsFor() が申請日を対象日と分けて出し、見出し、タブ、表の見出し、行の値、リンクが画面に出ることを確かめる。
+     * 申請日に対象日を出す誤りが分かるように、申請を作った日時を対象日の翌日にする。
      *
      * @return void 返す値はない
      */
@@ -228,8 +223,8 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 同じ日の勤怠と違う値の申請なら、申請詳細に申請の値が出て、勤怠の値が出ないことを確かめる。
-     * 勤怠（09:00〜18:00、休憩 12:00〜13:00）があるときに、一般ユーザーが自分の承認待ちの申請を GET /application/{id} で開き、toDetailData() が申請の値を渡して、200 で user.user-detail に名前、日付、承認待ちの文、送り先が出るかを見る。
+     * 同じ日の勤怠と違う値の申請を一般ユーザーが申請詳細で開くと、toDetailData() が勤怠の値ではなく申請の値を出すことを確かめる。
+     * 勤怠の値を出す誤りが分かるように、申請の時刻と休憩を勤怠の時刻と休憩から30分ずらす。
      *
      * @return void 返す値はない
      */
@@ -273,8 +268,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 申請の休憩が0行なら、breaks が空の配列になることを確かめる。
-     * 申請の休憩がないときに、テストから toDetailData() を呼び、申請の休憩を並べて、breaks が空の配列かを見る。
+     * 申請の休憩がないとき、toDetailData() が休憩を空の配列で返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -286,8 +280,8 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 同じ人と日付の勤怠があるなら、id がその勤怠の id になることを確かめる。
-     * 同じ人の 2026-05-31 と 2026-06-01 の勤怠と、入りの遅い順に作った申請の休憩2行があるときに、テストから toDetailData() を呼び、id が 2026-06-01 の勤怠の id、year が「2026年」、date が「6月1日」、breaks が break_in の昇順かを見る。
+     * 同じ人と日付の勤怠があるとき、toDetailData() がその勤怠の id、年と月日に分けた日付、入りの早い順の休憩を返すことを確かめる。
+     * 並べ替えていなければ15時の休憩が先に出て誤りが分かるように、15時の申請の休憩を先に作る。
      *
      * @return void 返す値はない
      */
@@ -313,8 +307,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 同じ人と日付の勤怠がないなら、id が null になることを確かめる。
-     * 勤怠がないときに、テストから 2026-06-01 の申請の toDetailData() を呼び、勤怠を探して、id が null で full_date が 2026-06-01 かを見る。
+     * 同じ人と日付の勤怠がないとき、toDetailData() が勤怠の id を空にし、申請の日付を送り先の日付で返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -329,8 +322,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 一般ユーザーが休憩のある修正を送った後なら、管理者の承認待ちの表にその申請が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で修正を送った後に、管理者が GET /stamp_correction_request/list を開き、submit() が作った申請の名前、日付、備考が 200 で承認待ちの表に出るかを見る。
+     * 一般ユーザーが勤怠詳細から修正を送った後に管理者が申請一覧を開くと、submit() が作った申請が承認待ちの表に出ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -357,8 +349,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 一般ユーザーが休憩のある修正を送った後なら、管理者の申請詳細に送った値が出ることを確かめる。
-     * 一般ユーザーが自分の勤怠に POST /attendance/{id} で修正を送った後に、管理者が GET /stamp_correction_request/approve/{id} を開き、submit() が保存した値、名前、日付、「承認」のボタンが 200 で admin.admin-application-detail に出るかを見る。
+     * 一般ユーザーが勤怠詳細から修正を送った後に管理者が申請詳細を開くと、submit() が保存した時刻、休憩、備考が出ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -392,8 +383,8 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 保存した勤怠に休憩のある修正を送ると、送った値で申請と申請の休憩が1行ずつできることを確かめる。
-     * 自分の勤怠（09:00〜18:00、休憩 12:00〜13:00）に一般ユーザーが POST /attendance/{id} で修正を送り、submit() が申請を作って、勤怠と休憩が変わらず、/attendance/{id} へ戻るかを見る。
+     * 保存した勤怠に修正を送ると、submit() が送った値で申請と申請の休憩を作り、勤怠と休憩を変えないことを確かめる。
+     * 勤怠を書き換える誤りが分かるように、送る時刻と休憩を勤怠の時刻と休憩から30分ずらす。
      *
      * @return void 返す値はない
      */
@@ -442,8 +433,8 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 保存していない勤怠の日に修正を送ると、ログインしている人と 2026-06-02 で申請が1件できることを確かめる。
-     * 2026-06-03 に、一般ユーザーが勤怠のない 2026-06-02 に POST /attendance/date/2026-06-02 で修正を送り、submit() が申請を作って、/attendance/date/2026-06-02 へ戻り、申請の休憩が1行でき、勤怠ができないかを見る。
+     * 勤怠がない日に修正を送ると、submit() がログインしている人とその日付で申請を作り、勤怠を作らないことを確かめる。
+     * 今日より前の日でなければ勤怠詳細を開けないため、今の日時を申請する日の翌日にする。
      *
      * @return void 返す値はない
      */
@@ -468,8 +459,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 休憩を送らない修正なら、申請が1行でき、申請の休憩が0行であることを確かめる。
-     * 一般ユーザーが自分の 2026-06-01 の勤怠に POST /attendance/{id} で出勤、退勤、備考だけを送り、submit() が申請を作って、申請の休憩が0行で /attendance/{id} へ戻るかを見る。
+     * 休憩を送らない修正では、submit() が申請を作り、申請の休憩を作らないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -491,8 +481,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 申請がないなら、管理者の申請一覧に申請の行が1つも出ないことを確かめる。
-     * 申請がないときに、管理者が GET /stamp_correction_request/list を開き、allForAdminList() が全員の申請を探して、200 で申請の行が1つも出ないかを見る。
+     * 申請がないとき、管理者が申請一覧を開くと、allForAdminList() が申請を返さず、表に申請の行が出ないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -507,8 +496,8 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 2人の一般ユーザーの承認待ちと承認済みの申請があるなら、4つの申請が承認の状態ごとの表に出ることを確かめる。
-     * 2人の一般ユーザーに承認待ちと承認済みの申請が1つずつあるときに、管理者が GET /stamp_correction_request/list を開き、allForAdminList() が全員の申請を返して、200 で admin.admin-application-list を出し、各表に他の状態の文字が出ないかを見る。
+     * 2人の一般ユーザーの承認待ちと承認済みの申請があるとき、管理者が申請一覧を開くと、allForAdminList() が全員の申請を返し、承認の状態ごとの表に出ることを確かめる。
+     * 1人の申請だけを返す誤りが分かるように、一般ユーザーを2人作る。
      *
      * @return void 返す値はない
      */
@@ -537,8 +526,9 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 管理者が承認した後なら、申請した人の承認済みの表にその申請が全部出ることを確かめる。
-     * 自分の 2026-06-01 と 2026-06-02 の勤怠に勤怠詳細から備考「打刻の時刻を誤ったため」で修正を送って作った2件の申請に、管理者が POST /stamp_correction_request/approve/{id} を送った後に、一般ユーザーが 2026-06-05 に GET /stamp_correction_request/list を開き、approve() が申請を承認済みにして、200 で承認済みの表に「打刻の時刻を誤ったため」が出て、承認待ちの表に出ず、2件の申請（2026/06/01 と 2026/06/02）がどちらも承認済みの表に出て、承認待ちの表に出ないかを見る。
+     * 管理者が承認した後に一般ユーザーが申請一覧を開くと、approve() が承認済みにした申請が全部承認済みの表に出て、承認待ちの表に出ないことを確かめる。
+     * 一般ユーザーが画面から送った申請が出るかが分かるように、申請を勤怠詳細から修正を送って作る。
+     * 1件だけを承認済みにする誤りが分かるように、申請を2件作って両方を承認する。
      *
      * @return void 返す値はない
      */
@@ -572,8 +562,8 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 同じ日の勤怠がある申請を承認すると、勤怠が申請の値（08:30〜18:30、備考）になることを確かめる。
-     * 09:00〜18:00 で備考なしの勤怠があるときに、管理者が承認待ちの申請に POST /stamp_correction_request/approve/{id} を送り、approve() が勤怠を書き換えて、/stamp_correction_request/approve/{id} へ戻り、is_approved が true になるかを見る。
+     * 同じ日の勤怠がある申請を承認すると、approve() が勤怠を申請の時刻と備考に書き換え、申請を承認済みにすることを確かめる。
+     * 書き換えていない誤りが分かるように、申請の時刻を勤怠の時刻から30分ずらす。
      *
      * @return void 返す値はない
      */
@@ -608,8 +598,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 同じ日の勤怠がない申請を承認すると、その人の 2026-06-02 の勤怠が申請の値で1件できることを確かめる。
-     * 勤怠がないときに、管理者が 2026-06-02 の承認待ちの申請に POST /stamp_correction_request/approve/{id} を送り、approve() が勤怠を作って、is_approved が true になるかを見る。
+     * 同じ日の勤怠がない申請を承認すると、approve() が申請の値で勤怠を1件作ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -637,8 +626,9 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 申請の後に管理者がその日の勤怠を作っていても、勤怠が1件のままで申請の値に書き換わることを確かめる。
-     * 申請の後に管理者がその日の勤怠（09:00〜18:00）を作ったときに、管理者が POST /stamp_correction_request/approve/{id} を送り、approve() が勤怠を書き換えて、is_approved が true になるかを見る。
+     * 申請の後に管理者がその日の勤怠を作っていても、approve() が勤怠を増やさずに申請の値に書き換えることを確かめる。
+     * 今日より前の日でなければ勤怠詳細を開けないため、今の日時を申請する日の翌日にする。
+     * 書き換えたかが分かるように、管理者が作る勤怠の時刻を申請の時刻と違う時刻にする。
      *
      * @return void 返す値はない
      */
@@ -672,8 +662,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 勤怠に休憩が1行あり、申請の休憩が0行なら、承認すると勤怠の休憩が0行になることを確かめる。
-     * 休憩1行の勤怠があるときに、管理者が承認待ちの申請に POST /stamp_correction_request/approve/{id} を送り、approve() が休憩を置き換えて、/stamp_correction_request/approve/{id} へ戻り、break_minutes が0、is_approved が true になるかを見る。
+     * 申請の休憩がない申請を承認すると、approve() が勤怠の休憩を消し、休憩の分を計算し直すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -694,8 +683,8 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 勤怠に休憩が2行あり、申請の休憩が 12:30〜13:30 の1行なら、承認すると勤怠の休憩がその1行になることを確かめる。
-     * 休憩2行の勤怠があるときに、管理者が承認待ちの申請に POST /stamp_correction_request/approve/{id} を送り、approve() が休憩を置き換えて、/stamp_correction_request/approve/{id} へ戻り、break_minutes が 60、work_minutes が 540、is_approved が true になるかを見る。
+     * 勤怠の休憩と違う休憩の申請を承認すると、approve() が勤怠の休憩を申請の休憩に置き換え、休憩と勤務の分を計算し直すことを確かめる。
+     * 勤怠の休憩を残したまま足す誤りが分かるように、勤怠の休憩を2行にし、申請の休憩をそのどちらとも違う1行にする。
      *
      * @return void 返す値はない
      */
@@ -722,8 +711,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 承認のフォームから comment を送っても、勤怠の comment が申請の備考になることを確かめる。
-     * 管理者が承認待ちの申請に POST /stamp_correction_request/approve/{id} で comment「別の備考」を送り、approve() が申請の値で勤怠を書き換えて、/stamp_correction_request/approve/{id} へ戻り、is_approved が true になるかを見る。
+     * 承認のフォームから備考を送っても、approve() が勤怠の備考を申請の備考にすることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -742,8 +730,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 申請の日（2026-06-01）の勤怠がないなら、findAttendanceRecord() が null を返すことを確かめる。
-     * 勤怠がないときに、テストから 2026-06-01 の申請の findAttendanceRecord() を呼び、同じ人と日付の勤怠を探して、null を返すかを見る。
+     * 同じ人と日付の勤怠がないとき、findAttendanceRecord() が勤怠を返さないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -755,8 +742,8 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 他の人の同じ日の勤怠を先に作っても、同じ人と日付の勤怠を返すことを確かめる。
-     * 他の人と同じ人の 2026-06-01 の勤怠があるときに、テストから findAttendanceRecord() を呼び、同じ人と日付で勤怠を探して、同じ人の勤怠を返すかを見る。
+     * 他の人の同じ日の勤怠があっても、findAttendanceRecord() が同じ人と日付の勤怠を返すことを確かめる。
+     * 人で絞らずに最初の行を返す誤りが分かるように、他の人の勤怠を先に作る。
      *
      * @return void 返す値はない
      */
@@ -772,8 +759,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 同じ人の他の日（2026-05-31）の勤怠だけがあるなら、findAttendanceRecord() が null を返すことを確かめる。
-     * 同じ人の 2026-05-31 の勤怠だけがあるときに、テストから 2026-06-01 の申請の findAttendanceRecord() を呼び、同じ人と日付で勤怠を探して、null を返すかを見る。
+     * 同じ人の他の日の勤怠だけがあるとき、findAttendanceRecord() が勤怠を返さないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -787,8 +773,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 申請の date が 2026-06-01 なら、new_date が 2026-06-01 の Carbon になることを確かめる。
-     * テストから date が 2026-06-01 の申請の new_date を読み、newDate() が date を Carbon にして、2026-06-01 を返すかを見る。
+     * newDate() が申請の日付を Carbon にして返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -801,8 +786,8 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 申請の date が 2026-06-01 なら、管理者の申請詳細に「2026年」「6月1日」が出ることを確かめる。
-     * 一般ユーザーの承認待ちの申請があるときに、管理者が GET /stamp_correction_request/approve/{id} を開き、newDate() が date を Carbon にして、200 で admin.admin-application-detail に名前、申請の値、「承認」のボタン、送り先が出るかを見る。
+     * 管理者が承認待ちの申請詳細を開くと、newDate() が日付を年と月日に分けて出し、申請の値と承認のボタンが出ることを確かめる。
+     * 月と日の頭に0を付けて06月01日と出す誤りが分かるように、申請の日付を月も日も1桁の6月1日にする。
      *
      * @return void 返す値はない
      */
@@ -836,8 +821,8 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 申請の is_approved が true なら、承認済みの表に「承認済み」とその申請が出ることを確かめる。
-     * 「山田太郎」の承認済みの申請（2026-06-01、備考「承認された申請」、created_at 2026-06-02 10:00）があるときに、一般ユーザーが GET /stamp_correction_request/list を開き、approvalStatus() が「承認済み」を返して、200 で承認済みの表に「承認済み」と備考「承認された申請」が出て、承認済みの表に状態、名前、対象日、申請理由、申請日、文字「詳細」の url('/application/{id}') の絶対の URL のリンクがこの順に出るかを見る。
+     * 承認済みの申請があるとき、一般ユーザーが申請一覧を開くと、approvalStatus() が承認済みの状態を返し、承認済みの表に状態、名前、対象日、申請理由、申請日、リンクの順で出ることを確かめる。
+     * 申請日に対象日を出す誤りが分かるように、申請を作った日時を対象日の翌日にする。
      *
      * @return void 返す値はない
      */
@@ -865,8 +850,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 申請の is_approved が true なら、管理者の申請詳細に「承認済み」が出て、「承認」のボタンが出ないことを確かめる。
-     * 承認済みの申請があるときに、管理者が GET /stamp_correction_request/approve/{id} を開き、approvalStatus() が「承認済み」を返して、200 で「承認済み」が出て、「承認」のボタンが出ないかを見る。
+     * 管理者が承認済みの申請詳細を開くと、approvalStatus() が承認済みの状態を返し、承認のボタンが出ないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -883,8 +867,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 申請の is_approved が false なら、approval_status が「承認待ち」になることを確かめる。
-     * テストから is_approved が false の申請の approval_status を読み、approvalStatus() が is_approved を見て、「承認待ち」を返すかを見る。
+     * 承認していない申請では、approvalStatus() が承認待ちの文字を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -896,8 +879,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 申請の is_approved が true なら、approval_status が「承認済み」になることを確かめる。
-     * テストから is_approved が true の申請の approval_status を読み、approvalStatus() が is_approved を見て、「承認済み」を返すかを見る。
+     * 承認した申請では、approvalStatus() が承認済みの文字を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -909,8 +891,7 @@ class ApplicationTest extends TestCase
     }
 
     /**
-     * 申請の created_at が 2026-06-02 10:00 なら、application_date がその日時の Carbon になることを確かめる。
-     * テストから created_at が 2026-06-02 10:00 の申請の application_date を読み、applicationDate() が created_at を返して、2026-06-02 10:00:00 かを見る。
+     * applicationDate() が申請を作った日時を返すことを確かめる。
      *
      * @return void 返す値はない
      */

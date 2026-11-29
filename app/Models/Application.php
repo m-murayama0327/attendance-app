@@ -50,7 +50,8 @@ class Application extends Model
     }
 
     /**
-     * 申請日時の新しい順に並べ、同じ日時は id の大きい順にして、並びを1通りにする。
+     * 申請を申請日時の新しい順に並べる。
+     * 同じ日時の申請があっても並びが1通りに決まるように、同じ日時の申請は id の大きい順に並べる。
      *
      * @param  Builder<Application>  $query  並べる前の申請のクエリ
      * @return void 返す値はない
@@ -62,7 +63,7 @@ class Application extends Model
     }
 
     /**
-     * 申請一覧の画面に渡す、渡された人の申請の行を返す。行は申請日時の新しい順に並べる。
+     * 申請一覧の画面に渡す、渡された人の申請の行を返す。
      *
      * @param  User  $user  申請を一覧にする人
      * @return array<int, array<string, mixed>> approval_status、date、application_date、comment、id を持つ行
@@ -83,7 +84,7 @@ class Application extends Model
     }
 
     /**
-     * 申請詳細の画面に渡す値を返す。日付、時刻、休憩、備考は申請から作る。休憩は入りの早い順に、0からの連番で並べる。
+     * 申請詳細の画面に渡す値を返す。
      *
      * @return array<string, mixed> id（同じ人と日付の勤怠の id。勤怠がなければ null）、application、year、date、full_date（フォームの送り先に使う Y-m-d の日付）、clock_in、clock_out、breaks、comment
      */
@@ -107,8 +108,9 @@ class Application extends Model
     }
 
     /**
-     * 渡された勤怠の人と日付で、修正申請と申請の休憩を作る。勤怠がない日は、保存していない勤怠を渡す。
-     * 申請と申請の休憩の書き込みを1つのトランザクションにまとめ、どちらかが失敗したら両方を元に戻す。入りと戻りが両方空の休憩の行は、toBreakRows() で除く。
+     * 渡された勤怠の人と日付で、修正申請と申請の休憩を作る。
+     * 勤怠がない日も同じ手順で申請できるように、保存していない勤怠も引数で受け取る。
+     * 申請だけが残って休憩が欠けた状態にしないため、申請と申請の休憩の書き込みを1つのトランザクションにまとめる。
      *
      * @param  AttendanceRecord  $attendanceRecord  申請する日の勤怠（勤怠がない日は保存していない勤怠）
      * @param  array{new_clock_in: string, new_clock_out: string, new_break_in?: array<int, string|null>, new_break_out?: array<int, string|null>, comment: string}  $validated  バリデーションを通った入力
@@ -132,7 +134,8 @@ class Application extends Model
     }
 
     /**
-     * 管理者の申請一覧の画面に渡す、全ユーザーの申請を返す。申請日時の新しい順に並べ、申請した人を一緒に読む。
+     * 管理者の申請一覧の画面に渡す、全ユーザーの申請を返す。
+     * 画面で申請ごとに名前を出すときに申請の数だけクエリを打たないため、申請した人を一緒に読む。
      *
      * @return Collection<int, Application> 全ユーザーの申請
      */
@@ -144,9 +147,8 @@ class Application extends Model
     }
 
     /**
-     * 修正申請を承認する。申請の出勤、退勤、備考と休憩で申請先の勤怠を書き換え、申請を承認済みにする。
-     * 勤怠がない日の申請なら、申請の出勤で勤怠を作ってから書き換える。
-     * 勤怠の作成と書き換えと申請の書き込みを1つのトランザクションにまとめ、どれかが失敗したら全部を元に戻す。
+     * 修正申請を承認し、申請の時刻、休憩、備考で勤怠を書き換えて、申請を承認済みにする。
+     * 途中で失敗したときに勤怠だけが書き換わった状態を残さないため、勤怠と申請の書き込みを1つのトランザクションにまとめる。
      *
      * @return void 返す値はない（書き換えた勤怠と承認済みにした申請を保存する）
      */
@@ -171,8 +173,8 @@ class Application extends Model
     }
 
     /**
-     * この申請と同じ人と日付の勤怠を返す。なければ null を返す。
-     * 申請は勤怠がない日にも出せるように勤怠の番号を持たず、人と日付で勤怠とつながるので、リレーションではなく探して読む。
+     * この申請と同じ人と日付の勤怠を返す。
+     * 申請は勤怠がない日にも出せるように勤怠の番号を持たないため、リレーションではなく人と日付で勤怠を探す。
      *
      * @return AttendanceRecord|null この申請と同じ人と日付の勤怠
      */
@@ -184,8 +186,8 @@ class Application extends Model
     }
 
     /**
-     * 申請の日付を Carbon で返すアクセサ。new_date の名前で読む。
-     * 提供された Blade が申請の日付を new_date の名前で読み、日付を書き分けるので、date のカラムから Carbon にして返す。
+     * 申請の日付を Carbon にして返す。
+     * 提供された Blade が申請の日付を new_date の名前で読んで年と月日に書き分けるため、date のカラムを Carbon にして返す。
      *
      * @return Attribute<Carbon, never> 申請の日付
      */
@@ -197,7 +199,8 @@ class Application extends Model
     }
 
     /**
-     * 直したい出勤を H:i の形で読むアクセサ。new_clock_in の名前で読む。
+     * 直したい出勤を H:i の形で返す。
+     * 提供された Blade が直したい出勤を new_clock_in の名前で読み、そのまま入力欄に出すため、秒を除いた H:i の形にして返す。
      *
      * @return Attribute<string, never> 直したい出勤（例：09:00）
      */
@@ -209,7 +212,8 @@ class Application extends Model
     }
 
     /**
-     * 直したい退勤を H:i の形で読むアクセサ。new_clock_out の名前で読む。
+     * 直したい退勤を H:i の形で返す。
+     * 提供された Blade が直したい退勤を new_clock_out の名前で読み、そのまま入力欄に出すため、秒を除いた H:i の形にして返す。
      *
      * @return Attribute<string, never> 直したい退勤（例：18:00）
      */
@@ -221,7 +225,8 @@ class Application extends Model
     }
 
     /**
-     * 承認の状態を、承認待ちか承認済みの文字で返すアクセサ。approval_status の名前で読む。
+     * 承認の状態を、承認待ちか承認済みの文字で返す。
+     * 提供された Blade が承認の状態を approval_status の名前で読んで「承認待ち」「承認済み」の文字と比べるため、カラムの値をその文字にして返す。
      *
      * @return Attribute<string, never> 承認の状態の文字
      */
@@ -233,8 +238,8 @@ class Application extends Model
     }
 
     /**
-     * 申請日時を返すアクセサ。application_date の名前で読む。
-     * 申請の行を作った日時が申請日時なので、created_at を返す。
+     * 申請日時を返す。
+     * 提供された Blade が申請日時を application_date の名前で読み、申請日時のカラムは持たないため、申請の行を作った日時の created_at を返す。
      *
      * @return Attribute<Carbon, never> 申請日時
      */

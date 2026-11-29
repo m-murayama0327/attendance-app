@@ -17,8 +17,7 @@ class WebTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 開く人が一般ユーザーなら、GET /admin/login で /attendance に移ることを確かめる。
-     * 一般ユーザーが GET /admin/login を送り、ルートの行が guest:web でログインしている人を止めて、/attendance に移るかを見る。
+     * 一般ユーザーが管理者のログインの画面を開くと、RedirectIfAuthenticated の handle() が AuthenticatedSessionController の create() より先に止め、勤怠登録の画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -32,8 +31,8 @@ class WebTest extends TestCase
     }
 
     /**
-     * 同じメールと IP で送った回数が5回なら、6回目が 429 になることを確かめる。
-     * 管理者（admin@example.com）がいるときに、ログインしていない人が違うパスワードで POST /admin/login を6回送り、ルートの行が throttle:login で回数を数えて、5回目は /admin/login に戻り6回目が 429 かを見る。
+     * 同じメールアドレスと IP アドレスで管理者のログインを続けて誤ると、FortifyServiceProvider の boot() で決めた回数の制限を超えた送信に回数の超過の応答を返すことを確かめる。
+     * 1分に5回までの制限を超えたところが分かるように、違うパスワードでのログインを6回送る。
      *
      * @return void 返す値はない
      */
@@ -53,8 +52,8 @@ class WebTest extends TestCase
     }
 
     /**
-     * 送る人がログインしている管理者なら、違うパスワードでも /admin/attendance/list に移ることを確かめる。
-     * ログインしている管理者が POST /admin/login に登録したメールと違うパスワードを送り、ルートの行が guest:web でログインしている人を止めて、/admin/attendance/list に移るかを見る。
+     * ログインしている管理者が管理者のログインを送ると、RedirectIfAuthenticated の handle() が AuthenticatedSessionController の store() より先に止め、管理者の勤怠一覧の画面に移ることを確かめる。
+     * ログインの確かめより先に止めることが分かるように、登録したものと違うパスワードを送る。
      *
      * @return void 返す値はない
      */
@@ -68,8 +67,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 送る人が一般ユーザーなら、POST /admin/logout を送ってもログインしたままになることを確かめる。
-     * 一般ユーザーが POST /admin/logout を送り、ルートの行が admin で一般ユーザーを止めて、403 を返しログインしたままかを見る。
+     * 一般ユーザーが管理者のログアウトを送ると、EnsureUserIsAdmin の handle() が AuthenticatedSessionController の destroy() より先に止め、禁止の応答を返し、ログインしたままになることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -84,8 +82,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が一般ユーザーなら、GET /admin/attendance/list が 403 になることを確かめる。
-     * 一般ユーザーが GET /admin/attendance/list を送り、ルートの行がグループに付けた admin で一般ユーザーを止めて、403 を返すかを見る。
+     * 一般ユーザーが管理者の勤怠一覧を開くと、EnsureUserIsAdmin の handle() が Admin\AttendanceController の index() より先に止め、禁止の応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -99,8 +96,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が一般ユーザーなら、GET /admin/attendance/staff/{id} が 403 になることを確かめる。
-     * 一般ユーザーが自分の id で GET /admin/attendance/staff/{id} を送り、ルートの行がグループに付けた admin で一般ユーザーを止めて、403 を返すかを見る。
+     * 一般ユーザーがスタッフ別勤怠一覧を開くと、EnsureUserIsAdmin の handle() が Admin\AttendanceController の staff() より先に止め、禁止の応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -114,8 +110,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * URL の id が数字でない（abc）なら、GET /admin/attendance/staff/abc が 404 になることを確かめる。
-     * 管理者が GET /admin/attendance/staff/abc を送り、ルートの行が whereNumber('id') で数字でない id をルートに当てずに、404 を返すかを見る。
+     * 管理者がスタッフの番号が数字でないスタッフ別勤怠一覧を開くと、whereNumber() がルートに当てず、見つからない応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -129,8 +124,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が一般ユーザーなら、GET /admin/attendance/staff/{id}/date/2026-06-02 が 403 になることを確かめる。
-     * 一般ユーザーが自分の id で GET /admin/attendance/staff/{id}/date/2026-06-02 を送り、ルートの行がグループに付けた admin で一般ユーザーを止めて、403 を返すかを見る。
+     * 一般ユーザーがスタッフの日ごとの勤怠詳細を開くと、EnsureUserIsAdmin の handle() が Admin\AttendanceController の showDate() より先に止め、禁止の応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -144,8 +138,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * URL の id が数字でない（abc）なら、GET /admin/attendance/staff/abc/date/2026-06-02 が 404 になることを確かめる。
-     * 管理者が GET /admin/attendance/staff/abc/date/2026-06-02 を送り、ルートの行が whereNumber('id') で数字でない id をルートに当てずに、404 を返すかを見る。
+     * 管理者がスタッフの番号が数字でないスタッフの日ごとの勤怠詳細を開くと、whereNumber() がルートに当てず、見つからない応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -159,8 +152,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 送る人が一般ユーザーなら、POST /admin/attendance/staff/{id}/date/2026-06-02 を送っても勤怠ができないことを確かめる。
-     * 一般ユーザーが POST /admin/attendance/staff/{id}/date/2026-06-02 に出勤 09:00 と退勤 18:00 などを送り、ルートの行がグループに付けた admin で一般ユーザーを止めて、403 を返し勤怠ができないかを見る。
+     * 一般ユーザーがスタッフの日ごとの勤怠詳細に修正を送ると、EnsureUserIsAdmin の handle() が Admin\AttendanceController の updateDate() より先に止め、禁止の応答を返し、勤怠ができないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -181,8 +173,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * URL の id が数字でない（abc）なら、POST /admin/attendance/staff/abc/date/2026-06-02 が 404 になることを確かめる。
-     * 管理者が POST /admin/attendance/staff/abc/date/2026-06-02 に出勤 09:00 と退勤 18:00 などを送り、ルートの行が whereNumber('id') で数字でない id をルートに当てずに、404 を返し勤怠ができないかを見る。
+     * 管理者がスタッフの番号が数字でないスタッフの日ごとの勤怠詳細に修正を送ると、whereNumber() がルートに当てず、見つからない応答を返し、勤怠ができないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -203,8 +194,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 一般ユーザーは勤怠を CSV でダウンロードできないことを確かめる。
-     * 一般ユーザーが POST /export で user_id に一般ユーザーの id と year_month に 2026-06 を送り、ルートの行がグループに付けた admin で一般ユーザーを止めて、403 を返すかを見る。
+     * 一般ユーザーが勤怠の CSV の出力を送ると、EnsureUserIsAdmin の handle() が Admin\AttendanceController の export() より先に止め、禁止の応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -218,8 +208,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開いた番号の勤怠がない（999）なら、GET /admin/attendance/999 が 404 になることを確かめる。
-     * 番号 999 の勤怠がないときに、管理者が GET /admin/attendance/999 を送り、ルートの行がルートモデルバインディングで勤怠を探して、404 を返すかを見る。
+     * 管理者がない番号の勤怠を管理者の勤怠詳細で開くと、Admin\AttendanceController の show() を呼ぶ前のルートモデルバインディングが見つからない応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -233,8 +222,8 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が一般ユーザーなら、自分の勤怠でも GET /admin/attendance/{id} が 403 になることを確かめる。
-     * 自分の 2026-06-01 の勤怠があるときに、一般ユーザーが GET /admin/attendance/{id} を送り、ルートの行がグループに付けた admin で一般ユーザーを止めて、403 を返すかを見る。
+     * 一般ユーザーが自分の勤怠を管理者の勤怠詳細で開くと、EnsureUserIsAdmin の handle() が Admin\AttendanceController の show() より先に止め、禁止の応答を返すことを確かめる。
+     * 勤怠の持ち主でないために止まったのではないと分かるように、開く勤怠を自分の勤怠にする。
      *
      * @return void 返す値はない
      */
@@ -249,8 +238,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開いた番号の勤怠があるなら、/attendance/{id} と同じ管理者の勤怠詳細の画面にその勤怠の値が出ることを確かめる。
-     * 一般ユーザーの 2026-06-01 の勤怠（09:00〜18:00）があるときに、管理者が GET /admin/attendance/{id} を送り、ルートの行がルートモデルバインディングで勤怠を探して、200 で admin.admin-detail に 09:00 と 18:00 が出るかを見る。
+     * 管理者が管理者の勤怠詳細の URL を開くと、Admin\AttendanceController の show() が管理者の勤怠詳細の画面にその勤怠の値を出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -269,8 +257,8 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が一般ユーザーで URL の attendanceRecord が数字でない（abc）なら、GET /admin/attendance/abc が 404 になることを確かめる。
-     * 一般ユーザーが GET /admin/attendance/abc を送り、ルートの行が whereNumber('attendanceRecord') で数字でない番号をルートに当てずに、admin のミドルウェアより先に止めて、404 を返すかを見る。
+     * 一般ユーザーが番号が数字でない管理者の勤怠詳細を開くと、whereNumber() が EnsureUserIsAdmin の handle() より先にルートに当てず、見つからない応答を返すことを確かめる。
+     * EnsureUserIsAdmin の handle() より先に止めることが分かるように、開く人を EnsureUserIsAdmin の handle() が止める一般ユーザーにする。
      *
      * @return void 返す値はない
      */
@@ -284,8 +272,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が一般ユーザーなら、GET /admin/staff/list が 403 になることを確かめる。
-     * 一般ユーザーが GET /admin/staff/list を送り、ルートの行がグループに付けた admin で一般ユーザーを止めて、403 を返すかを見る。
+     * 一般ユーザーがスタッフ一覧を開くと、EnsureUserIsAdmin の handle() が StaffController の index() より先に止め、禁止の応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -299,8 +286,8 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が一般ユーザーなら、自分の申請でも GET /stamp_correction_request/approve/{id} が 403 になることを確かめる。
-     * 自分の 2026-06-01 の承認待ちの申請があるときに、一般ユーザーが GET /stamp_correction_request/approve/{id} を送り、ルートの行がグループに付けた admin で一般ユーザーを止めて、403 を返すかを見る。
+     * 一般ユーザーが自分の申請を修正申請承認の画面で開くと、EnsureUserIsAdmin の handle() が Admin\ApplicationController の show() より先に止め、禁止の応答を返すことを確かめる。
+     * 申請の持ち主でないために止まったのではないと分かるように、開く申請を自分の申請にする。
      *
      * @return void 返す値はない
      */
@@ -315,8 +302,8 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が一般ユーザーで URL の attendance_correct_request_id が数字でない（abc）なら、GET /stamp_correction_request/approve/abc が 404 になることを確かめる。
-     * 一般ユーザーが GET /stamp_correction_request/approve/abc を送り、ルートの行が whereNumber('attendance_correct_request_id') で数字でない番号をルートに当てずに、admin のミドルウェアより先に止めて、404 を返すかを見る。
+     * 一般ユーザーが番号が数字でない修正申請承認の画面を開くと、whereNumber() が EnsureUserIsAdmin の handle() より先にルートに当てず、見つからない応答を返すことを確かめる。
+     * EnsureUserIsAdmin の handle() より先に止めることが分かるように、開く人を EnsureUserIsAdmin の handle() が止める一般ユーザーにする。
      *
      * @return void 返す値はない
      */
@@ -330,8 +317,8 @@ class WebTest extends TestCase
     }
 
     /**
-     * 送る人が一般ユーザーなら、自分の承認待ちの申請に POST /stamp_correction_request/approve/{id} を送っても、申請が承認待ちのままで勤怠が変わらないことを確かめる。
-     * 自分の勤怠（09:00〜18:00）への承認待ちの申請（08:30〜18:30）があるときに、一般ユーザーが POST /stamp_correction_request/approve/{id} を送り、ルートの行がグループに付けた admin で一般ユーザーを止めて、403 を返し申請と勤怠が変わらないかを見る。
+     * 一般ユーザーが自分の申請の承認を送ると、EnsureUserIsAdmin の handle() が Admin\ApplicationController の approve() より先に止め、禁止の応答を返し、申請と勤怠が変わらないことを確かめる。
+     * 承認されれば勤怠が変わって誤りが分かるように、申請の出勤と退勤を勤怠と違う時刻にする。
      *
      * @return void 返す値はない
      */
@@ -349,8 +336,8 @@ class WebTest extends TestCase
     }
 
     /**
-     * 送る人が一般ユーザーで URL の attendance_correct_request_id が数字でない（abc）なら、POST /stamp_correction_request/approve/abc が 404 になることを確かめる。
-     * 一般ユーザーが POST /stamp_correction_request/approve/abc を送り、ルートの行が whereNumber('attendance_correct_request_id') で数字でない番号をルートに当てずに、admin のミドルウェアより先に止めて、404 を返すかを見る。
+     * 一般ユーザーが番号が数字でない申請の承認を送ると、whereNumber() が EnsureUserIsAdmin の handle() より先にルートに当てず、見つからない応答を返すことを確かめる。
+     * EnsureUserIsAdmin の handle() より先に止めることが分かるように、送る人を EnsureUserIsAdmin の handle() が止める一般ユーザーにする。
      *
      * @return void 返す値はない
      */
@@ -364,8 +351,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人がログインしていない人なら、GET /attendance で /login に移ることを確かめる。
-     * ログインしていない人が GET /attendance を送り、ルートの行がグループに付けた auth でログインしていない人を止めて、/login に移るかを見る。
+     * ログインしていない人が勤怠登録の画面を開くと、AttendanceController の index() より先に Authenticate が止め、redirectTo() が返すログインの画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -377,8 +363,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が管理者なら、GET /attendance が 403 になることを確かめる。
-     * 管理者が GET /attendance を送り、ルートの行がグループに付けた general で管理者を止めて、403 を返すかを見る。
+     * 管理者が勤怠登録の画面を開くと、EnsureUserIsGeneral の handle() が AttendanceController の index() より先に止め、禁止の応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -392,8 +377,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * メール認証がまだの一般ユーザーは、勤怠登録の画面を開けずにメール認証の画面に移ることを確かめる。
-     * メール認証がまだの一般ユーザーが GET /attendance を送り、ルートの行がグループに付けた verified でメール認証がまだの一般ユーザーを止めて、/email/verify に移るかを見る。
+     * メール認証がまだの一般ユーザーが勤怠登録の画面を開くと、EnsureEmailIsVerified の handle() が AttendanceController の index() より先に止め、メール認証の画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -407,8 +391,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 送る人がログインしていない人なら、POST /attendance に action=clock_in を送っても勤怠ができないことを確かめる。
-     * ログインしていない人が POST /attendance に action=clock_in を送り、ルートの行がグループに付けた auth でログインしていない人を止めて、/login に移り勤怠ができないかを見る。
+     * ログインしていない人が出勤の打刻を送ると、AttendanceController の store() より先に Authenticate が止め、勤怠を作らずに redirectTo() が返すログインの画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -421,8 +404,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 送る人が管理者なら、POST /attendance に action=clock_in を送っても勤怠ができないことを確かめる。
-     * 管理者が POST /attendance に action=clock_in を送り、ルートの行がグループに付けた general で管理者を止めて、403 を返し勤怠ができないかを見る。
+     * 管理者が出勤の打刻を送ると、EnsureUserIsGeneral の handle() が AttendanceController の store() より先に止め、勤怠を作らずに禁止の応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -437,8 +419,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * メール認証がまだの一般ユーザーは、出勤を打刻しても勤怠ができずにメール認証の画面に移ることを確かめる。
-     * メール認証がまだの一般ユーザーが POST /attendance に action=clock_in を送り、ルートの行がグループに付けた verified でメール認証がまだの一般ユーザーを止めて、勤怠ができず、/email/verify に移るかを見る。
+     * メール認証がまだの一般ユーザーが出勤の打刻を送ると、EnsureEmailIsVerified の handle() が AttendanceController の store() より先に止め、勤怠を作らずにメール認証の画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -453,8 +434,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人がログインしていない人なら、GET /attendance/list で /login に移ることを確かめる。
-     * ログインしていない人が GET /attendance/list を送り、ルートの行がグループに付けた auth でログインしていない人を止めて、/login に移るかを見る。
+     * ログインしていない人が勤怠一覧の画面を開くと、AttendanceController の list() より先に Authenticate が止め、redirectTo() が返すログインの画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -466,8 +446,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が管理者なら、GET /attendance/list が 403 になることを確かめる。
-     * 管理者が GET /attendance/list を送り、ルートの行がグループに付けた general で管理者を止めて、403 を返すかを見る。
+     * 管理者が勤怠一覧の画面を開くと、EnsureUserIsGeneral の handle() が AttendanceController の list() より先に止め、禁止の応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -481,8 +460,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * メール認証がまだの一般ユーザーは、勤怠一覧の画面を開けずにメール認証の画面に移ることを確かめる。
-     * メール認証がまだの一般ユーザーが GET /attendance/list を送り、ルートの行がグループに付けた verified でメール認証がまだの一般ユーザーを止めて、/email/verify に移るかを見る。
+     * メール認証がまだの一般ユーザーが勤怠一覧の画面を開くと、EnsureEmailIsVerified の handle() が AttendanceController の list() より先に止め、メール認証の画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -496,8 +474,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開いた番号の勤怠がない（999）なら、GET /attendance/detail/999 が 404 になることを確かめる。
-     * 番号 999 の勤怠がないときに、一般ユーザーが GET /attendance/detail/999 を送り、ルートの行がルートモデルバインディングで勤怠を探して、404 を返すかを見る。
+     * 一般ユーザーがない番号の勤怠を勤怠詳細の別名の URL で開くと、AttendanceController の show() を呼ぶ前のルートモデルバインディングが見つからない応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -511,8 +488,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人がログインしていない人なら、GET /attendance/detail/{id} で /login に移ることを確かめる。
-     * 一般ユーザーの 2026-06-01 の勤怠があるときに、ログインしていない人が GET /attendance/detail/{id} を送り、ルートの行がグループに付けた auth でログインしていない人を止めて、/login に移るかを見る。
+     * ログインしていない人が勤怠詳細の別名の URL を開くと、AttendanceController の show() より先に Authenticate が止め、redirectTo() が返すログインの画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -527,8 +503,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が管理者なら、GET /attendance/detail/{id} が 403 になることを確かめる。
-     * 一般ユーザーの 2026-06-01 の勤怠があるときに、管理者が GET /attendance/detail/{id} を送り、ルートの行がグループに付けた general で管理者を止めて、403 を返すかを見る。
+     * 管理者が勤怠詳細の別名の URL を開くと、EnsureUserIsGeneral の handle() が AttendanceController の show() より先に止め、禁止の応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -544,8 +519,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開いた番号の勤怠があるなら、GET /attendance/{id} と同じ勤怠詳細の画面にその勤怠の値が出ることを確かめる。
-     * 自分の 2026-06-01 の勤怠（09:00〜18:00）があるときに、一般ユーザーが GET /attendance/detail/{id} を送り、ルートの行がルートモデルバインディングで勤怠を探して、200 で user.user-detail に 09:00 と 18:00 が出るかを見る。
+     * 一般ユーザーが勤怠詳細の別名の URL を開くと、AttendanceController の show() が共通の URL と同じ勤怠詳細の画面にその勤怠の値を出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -563,8 +537,8 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が管理者で URL の attendanceRecord が数字でない（abc）なら、GET /attendance/detail/abc が 404 になることを確かめる。
-     * 管理者が GET /attendance/detail/abc を送り、ルートの行が whereNumber('attendanceRecord') で数字でない番号をルートに当てずに、general のミドルウェアより先に止めて、404 を返すかを見る。
+     * 管理者が番号が数字でない勤怠詳細の別名の URL を開くと、whereNumber() が EnsureUserIsGeneral の handle() より先にルートに当てず、見つからない応答を返すことを確かめる。
+     * EnsureUserIsGeneral の handle() より先に止めることが分かるように、開く人を EnsureUserIsGeneral の handle() が止める管理者にする。
      *
      * @return void 返す値はない
      */
@@ -578,8 +552,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * メール認証がまだの一般ユーザーは、別名のルートで勤怠詳細の画面を開けずにメール認証の画面に移ることを確かめる。
-     * 自分の勤怠（2026-06-01、09:00〜18:00）があるときに、メール認証がまだの一般ユーザーが GET /attendance/detail/{id} を送り、ルートの行がグループに付けた verified でメール認証がまだの一般ユーザーを止めて、/email/verify に移るかを見る。
+     * メール認証がまだの一般ユーザーが勤怠詳細の別名の URL を開くと、EnsureEmailIsVerified の handle() が AttendanceController の show() より先に止め、メール認証の画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -594,8 +567,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人がログインしていない人なら、GET /attendance/date/2026-06-02 で /login に移ることを確かめる。
-     * ログインしていない人が GET /attendance/date/2026-06-02 を送り、ルートの行がグループに付けた auth でログインしていない人を止めて、/login に移るかを見る。
+     * ログインしていない人が勤怠がない日の勤怠詳細を開くと、AttendanceController の showDate() より先に Authenticate が止め、redirectTo() が返すログインの画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -607,8 +579,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が管理者なら、GET /attendance/date/2026-06-02 が 403 になることを確かめる。
-     * 管理者が GET /attendance/date/2026-06-02 を送り、ルートの行がグループに付けた general で管理者を止めて、403 を返すかを見る。
+     * 管理者が勤怠がない日の勤怠詳細を開くと、EnsureUserIsGeneral の handle() が AttendanceController の showDate() より先に止め、禁止の応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -622,8 +593,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * メール認証がまだの一般ユーザーは、勤怠がない日の勤怠詳細の画面を開けずにメール認証の画面に移ることを確かめる。
-     * 2026-06-03 に、メール認証がまだの一般ユーザーが GET /attendance/date/2026-06-02 を送り、ルートの行がグループに付けた verified でメール認証がまだの一般ユーザーを止めて、/email/verify に移るかを見る。
+     * メール認証がまだの一般ユーザーが勤怠がない日の勤怠詳細を開くと、EnsureEmailIsVerified の handle() が AttendanceController の showDate() より先に止め、メール認証の画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -638,8 +608,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 送る人がログインしていない人なら、POST /attendance/date/2026-06-02 を送っても申請ができないことを確かめる。
-     * ログインしていない人が POST /attendance/date/2026-06-02 に出勤 09:00 と退勤 18:00 などを送り、ルートの行がグループに付けた auth でログインしていない人を止めて、/login に移り申請ができないかを見る。
+     * ログインしていない人が勤怠がない日の修正申請を送ると、AttendanceController の updateDate() より先に Authenticate が止め、申請を作らずに redirectTo() が返すログインの画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -658,8 +627,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 送る人が管理者なら、POST /attendance/date/2026-06-02 を送っても申請ができないことを確かめる。
-     * 管理者が POST /attendance/date/2026-06-02 に出勤 09:00 と退勤 18:00 などを送り、ルートの行がグループに付けた general で管理者を止めて、403 を返し申請ができないかを見る。
+     * 管理者が勤怠がない日の修正申請を送ると、EnsureUserIsGeneral の handle() が AttendanceController の updateDate() より先に止め、申請を作らずに禁止の応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -680,8 +648,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * メール認証がまだの一般ユーザーは、勤怠がない日の修正申請ができずにメール認証の画面に移ることを確かめる。
-     * 2026-06-03 に、メール認証がまだの一般ユーザーが POST /attendance/date/2026-06-02 に出勤 09:00、退勤 18:00、休憩1行 12:00〜13:00、備考「打刻漏れのため」を送り、ルートの行がグループに付けた verified でメール認証がまだの一般ユーザーを止めて、申請ができず、/email/verify に移るかを見る。
+     * メール認証がまだの一般ユーザーが勤怠がない日の修正申請を送ると、EnsureEmailIsVerified の handle() が AttendanceController の updateDate() より先に止め、申請を作らずにメール認証の画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -703,8 +670,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開いた番号の申請がない（999）なら、GET /application/999 が 404 になることを確かめる。
-     * 番号 999 の申請がないときに、一般ユーザーが GET /application/999 を送り、ルートの行がルートモデルバインディングで申請を探して、404 を返すかを見る。
+     * 一般ユーザーがない番号の申請の詳細を開くと、ApplicationController の show() を呼ぶ前のルートモデルバインディングが見つからない応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -718,8 +684,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人がログインしていない人なら、GET /application/{id} で /login に移ることを確かめる。
-     * 一般ユーザーの 2026-06-01 の申請があるときに、ログインしていない人が GET /application/{id} を送り、ルートの行がグループに付けた auth でログインしていない人を止めて、/login に移るかを見る。
+     * ログインしていない人が申請の詳細を開くと、ApplicationController の show() より先に Authenticate が止め、redirectTo() が返すログインの画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -734,8 +699,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が管理者なら、GET /application/{id} が 403 になることを確かめる。
-     * 一般ユーザーの 2026-06-01 の申請があるときに、管理者が GET /application/{id} を送り、ルートの行がグループに付けた general で管理者を止めて、403 を返すかを見る。
+     * 管理者が申請の詳細を開くと、EnsureUserIsGeneral の handle() が ApplicationController の show() より先に止め、禁止の応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -751,8 +715,8 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が管理者で URL の application が数字でない（abc）なら、GET /application/abc が 404 になることを確かめる。
-     * 管理者が GET /application/abc を送り、ルートの行が whereNumber('application') で数字でない番号をルートに当てずに、general のミドルウェアより先に止めて、404 を返すかを見る。
+     * 管理者が番号が数字でない申請の詳細を開くと、whereNumber() が EnsureUserIsGeneral の handle() より先にルートに当てず、見つからない応答を返すことを確かめる。
+     * EnsureUserIsGeneral の handle() より先に止めることが分かるように、開く人を EnsureUserIsGeneral の handle() が止める管理者にする。
      *
      * @return void 返す値はない
      */
@@ -766,8 +730,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * メール認証がまだの一般ユーザーは、申請詳細の画面を開けずにメール認証の画面に移ることを確かめる。
-     * 自分の申請があるときに、メール認証がまだの一般ユーザーが GET /application/{id} を送り、ルートの行がグループに付けた verified でメール認証がまだの一般ユーザーを止めて、/email/verify に移るかを見る。
+     * メール認証がまだの一般ユーザーが申請の詳細を開くと、EnsureEmailIsVerified の handle() が ApplicationController の show() より先に止め、メール認証の画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -782,8 +745,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * ログインしていない人は、マイ勤怠レポートの画面を開けずにログインの画面に移ることを確かめる。
-     * ログインしていない人が GET /attendance/report を送り、ルートの行がグループに付けた auth でログインしていない人を止めて、/login に移るかを見る。
+     * ログインしていない人がマイ勤怠レポートの画面を開くと、ReportController の index() より先に Authenticate が止め、redirectTo() が返すログインの画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -795,8 +757,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * メール認証がまだの一般ユーザーは、マイ勤怠レポートの画面を開けずにメール認証の画面に移ることを確かめる。
-     * メール認証がまだの一般ユーザーが GET /attendance/report を送り、ルートの行がグループに付けた verified でメール認証がまだの一般ユーザーを止めて、/email/verify に移るかを見る。
+     * メール認証がまだの一般ユーザーがマイ勤怠レポートの画面を開くと、EnsureEmailIsVerified の handle() が ReportController の index() より先に止め、メール認証の画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -810,8 +771,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 管理者はマイ勤怠レポートの画面を開けないことを確かめる。
-     * 管理者が GET /attendance/report を送り、ルートの行がグループに付けた general で管理者を止めて、403 を返すかを見る。
+     * 管理者がマイ勤怠レポートの画面を開くと、EnsureUserIsGeneral の handle() が ReportController の index() より先に止め、禁止の応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -825,8 +785,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が管理者で渡す組が勤怠の show なら、管理者の勤怠詳細の画面（admin.admin-detail）が出ることを確かめる。
-     * 一般ユーザー「山田太郎」の 2026-06-01 の勤怠があるときに、管理者が GET /attendance/{id} を送り、$callByRole が管理者のコントローラーの show() を呼んで、200 で admin.admin-detail に持ち主の名前「山田太郎」、日付の 2026年と 6月1日、出勤・退勤の 09:00 と 18:00、休憩の 12:00 と 13:00、備考「在宅勤務のため」、送り先の /attendance/{id} が出るかを見る。
+     * 管理者が共通の勤怠詳細の URL を開くと、$callByRole が Admin\AttendanceController の show() を呼び、管理者の勤怠詳細の画面にその勤怠の値を出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -859,8 +818,8 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が管理者で渡す組が勤怠の update なら、勤怠の clock_in が 08:30:00 に変わり申請ができないことを確かめる。
-     * 一般ユーザーの勤怠（09:00〜18:00）があるときに、管理者が POST /attendance/{id} に出勤 08:30 と退勤 18:00 などを送り、$callByRole が管理者のコントローラーの update() を呼んで、clock_in が 08:30:00 に変わり申請ができず、/attendance/{id} に移るかを見る。
+     * 管理者が共通の勤怠詳細の URL に修正を送ると、$callByRole が Admin\AttendanceController の update() を呼び、申請を作らずに勤怠を書き換えることを確かめる。
+     * 勤怠が書き換わったことが分かるように、送る出勤を今の勤怠と違う時刻にする。
      *
      * @return void 返す値はない
      */
@@ -884,8 +843,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が一般ユーザーで渡す組が勤怠の show なら、一般ユーザーの勤怠詳細の画面（user.user-detail）が出ることを確かめる。
-     * 自分の 2026-06-01 の勤怠があるときに、一般ユーザーが GET /attendance/{id} を送り、$callByRole が一般ユーザーのコントローラーの show() を呼んで、200 で user.user-detail が出るかを見る。
+     * 一般ユーザーが共通の勤怠詳細の URL を開くと、$callByRole が AttendanceController の show() を呼び、一般ユーザーの勤怠詳細の画面を出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -901,8 +859,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人が管理者で渡す組が申請の index なら、管理者の申請一覧の画面（admin.admin-application-list）が出ることを確かめる。
-     * 管理者が GET /stamp_correction_request/list を送り、$callByRole が管理者のコントローラーの index() を呼んで、200 で admin.admin-application-list が出るかを見る。
+     * 管理者が共通の申請一覧の URL を開くと、$callByRole が Admin\ApplicationController の index() を呼び、管理者の申請一覧の画面を出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -917,8 +874,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開いた番号の勤怠がない（999）なら、GET /attendance/999 が 404 になることを確かめる。
-     * 番号 999 の勤怠がないときに、一般ユーザーが GET /attendance/999 を送り、ルートの行がルートモデルバインディングで勤怠を探して、404 を返すかを見る。
+     * 一般ユーザーがない番号の勤怠を共通の勤怠詳細の URL で開くと、$callByRole を呼ぶ前のルートモデルバインディングが見つからない応答を返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -932,8 +888,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人がログインしていない人なら、GET /attendance/{id} で /login に移ることを確かめる。
-     * 一般ユーザーの 2026-06-01 の勤怠があるときに、ログインしていない人が GET /attendance/{id} を送り、ルートの行がグループに付けた auth でログインしていない人を止めて、/login に移るかを見る。
+     * ログインしていない人が共通の勤怠詳細の URL を開くと、$callByRole より先に Authenticate が止め、redirectTo() が返すログインの画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -948,8 +903,8 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人がログインしていない人で URL の attendanceRecord が数字でない（abc）なら、GET /attendance/abc が 404 になることを確かめる。
-     * ログインしていない人が GET /attendance/abc を送り、ルートの行が whereNumber('attendanceRecord') で数字でない番号をルートに当てずに、auth のミドルウェアより先に止めて、404 を返すかを見る。
+     * ログインしていない人が番号が数字でない共通の勤怠詳細の URL を開くと、whereNumber() が Authenticate より先にルートに当てず、見つからない応答を返すことを確かめる。
+     * Authenticate より先に止めることが分かるように、開く人を Authenticate が止めるログインしていない人にする。
      *
      * @return void 返す値はない
      */
@@ -961,8 +916,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * メール認証がまだの一般ユーザーは、勤怠がある日の勤怠詳細の画面を開けずにメール認証の画面に移ることを確かめる。
-     * 自分の勤怠（2026-06-01、09:00〜18:00）があるときに、メール認証がまだの一般ユーザーが GET /attendance/{id} を送り、ルートの行がグループに付けた verified でメール認証がまだの一般ユーザーを止めて、/email/verify に移るかを見る。
+     * メール認証がまだの一般ユーザーが共通の勤怠詳細の URL を開くと、EnsureEmailIsVerified の handle() が $callByRole より先に止め、メール認証の画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -977,8 +931,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 送った番号の勤怠がない（999）なら、POST /attendance/999 が 404 になることを確かめる。
-     * 番号 999 の勤怠がないときに、一般ユーザーが POST /attendance/999 に出勤 09:00 と退勤 18:00 などを送り、ルートの行がルートモデルバインディングで勤怠を探して、404 を返し申請ができないかを見る。
+     * 一般ユーザーがない番号の勤怠に共通の勤怠詳細の URL で修正申請を送ると、$callByRole を呼ぶ前のルートモデルバインディングが見つからない応答を返し、申請ができないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -999,8 +952,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 送る人がログインしていない人なら、POST /attendance/{id} を送っても申請ができないことを確かめる。
-     * 一般ユーザーの 2026-06-01 の勤怠があるときに、ログインしていない人が POST /attendance/{id} に出勤 09:00 と退勤 18:00 などを送り、ルートの行がグループに付けた auth でログインしていない人を止めて、/login に移り申請ができないかを見る。
+     * ログインしていない人が共通の勤怠詳細の URL に修正申請を送ると、$callByRole より先に Authenticate が止め、申請を作らずに redirectTo() が返すログインの画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -1022,8 +974,8 @@ class WebTest extends TestCase
     }
 
     /**
-     * 送る人がログインしていない人で URL の attendanceRecord が数字でない（abc）なら、POST /attendance/abc が 404 になることを確かめる。
-     * ログインしていない人が POST /attendance/abc に出勤 09:00 と退勤 18:00 などを送り、ルートの行が whereNumber('attendanceRecord') で数字でない番号をルートに当てずに、auth のミドルウェアより先に止めて、404 を返し申請ができないかを見る。
+     * ログインしていない人が番号が数字でない共通の勤怠詳細の URL に修正申請を送ると、whereNumber() が Authenticate より先にルートに当てず、見つからない応答を返し、申請ができないことを確かめる。
+     * Authenticate より先に止めることが分かるように、送る人を Authenticate が止めるログインしていない人にする。
      *
      * @return void 返す値はない
      */
@@ -1042,8 +994,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * メール認証がまだの一般ユーザーは、勤怠がある日の修正申請ができずにメール認証の画面に移ることを確かめる。
-     * 自分の勤怠（2026-06-01、09:00〜18:00）があるときに、メール認証がまだの一般ユーザーが POST /attendance/{id} に出勤 09:00、退勤 18:00、休憩1行 12:00〜13:00、備考「休憩の打刻漏れのため」を送り、ルートの行がグループに付けた verified でメール認証がまだの一般ユーザーを止めて、申請ができず、/email/verify に移るかを見る。
+     * メール認証がまだの一般ユーザーが共通の勤怠詳細の URL に修正申請を送ると、EnsureEmailIsVerified の handle() が $callByRole より先に止め、申請を作らずにメール認証の画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -1065,8 +1016,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * 開く人がログインしていない人なら、GET /stamp_correction_request/list で /login に移ることを確かめる。
-     * ログインしていない人が GET /stamp_correction_request/list を送り、ルートの行がグループに付けた auth でログインしていない人を止めて、/login に移るかを見る。
+     * ログインしていない人が共通の申請一覧の URL を開くと、$callByRole より先に Authenticate が止め、redirectTo() が返すログインの画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -1078,8 +1028,7 @@ class WebTest extends TestCase
     }
 
     /**
-     * メール認証がまだの一般ユーザーは、申請一覧の画面を開けずにメール認証の画面に移ることを確かめる。
-     * メール認証がまだの一般ユーザーが GET /stamp_correction_request/list を送り、ルートの行がグループに付けた verified でメール認証がまだの一般ユーザーを止めて、/email/verify に移るかを見る。
+     * メール認証がまだの一般ユーザーが共通の申請一覧の URL を開くと、EnsureEmailIsVerified の handle() が $callByRole より先に止め、メール認証の画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */

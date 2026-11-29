@@ -11,8 +11,7 @@ class EnsureUserIsAdminTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 開く人が一般ユーザーなら、403 が返ることを確かめる。
-     * 一般ユーザーが POST /admin/logout を送り、handle() が管理者でない人を止めて、403 が返り、ログインしたままかを見る。
+     * 一般ユーザーが管理者の URL に送ると、handle() が止めてアクセスを拒み、ログインしたままにすることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -27,8 +26,7 @@ class EnsureUserIsAdminTest extends TestCase
     }
 
     /**
-     * 開く人がログインしていない人なら、/admin/login に移ることを確かめる。
-     * ログインしていない人が POST /admin/logout を送り、handle() がログインしていない人を止めて、/admin/login に移るかを見る。
+     * ログインしていない人が管理者の URL に送ると、handle() が管理者のログイン画面に移すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -40,8 +38,7 @@ class EnsureUserIsAdminTest extends TestCase
     }
 
     /**
-     * 開く人が管理者なら、止められずに 200 で開けることを確かめる。
-     * 管理者が GET /admin/staff/list を送り、handle() が止めずに次の処理へ進めて、200 で admin.staff-list が返るかを見る。
+     * 管理者が管理者の画面を開くと、handle() が止めずに次の処理へ進めることを確かめる。
      *
      * @return void 返す値はない
      */

@@ -13,8 +13,8 @@ class ApplicationControllerTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 承認済みの申請をもう一度承認しても、勤怠が 09:00〜18:00 のまま変わらないことを確かめる。
-     * 承認済みの申請（08:30〜18:30）の勤怠を 09:00〜18:00 に直したときに、管理者が POST /stamp_correction_request/approve/{id} を送り、approve() が承認し直さずに、/stamp_correction_request/approve/{id} に移り、勤怠が変わらないかを見る。
+     * 承認済みの申請を管理者がもう一度承認しても、approve() が承認し直さず、勤怠を書き換えないことを確かめる。
+     * 承認し直すと勤怠が申請の時刻に書き換わって誤りが分かるように、勤怠の出勤と退勤を申請の時刻と違う時刻にする。
      *
      * @return void 返す値はない
      */

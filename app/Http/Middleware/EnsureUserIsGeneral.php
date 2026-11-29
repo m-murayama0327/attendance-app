@@ -9,7 +9,8 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureUserIsGeneral
 {
     /**
-     * 一般ユーザーの画面に入れるのを一般ユーザーだけにする。管理者には 403 を返す。
+     * 一般ユーザーの画面に入れるのを一般ユーザーだけにする。
+     * アドレスを直接打って開いた管理者に自分の使う画面ではないことをその場で伝えるため、管理者には 403 を返す。
      *
      * @param  Request  $request  届いたリクエスト
      * @param  Closure(Request): (Response)  $next  次の処理

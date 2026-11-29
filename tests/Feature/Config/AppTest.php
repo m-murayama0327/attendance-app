@@ -12,8 +12,8 @@ class AppTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * UTC の 2026-06-01 00:30 に時刻を固定して勤怠を作ると、created_at が 2026-06-01 09:30:00 になることを確かめる。
-     * テストから時刻を UTC の 2026-06-01 00:30 に固定して勤怠のファクトリーで勤怠を1行作り、timezone が Asia/Tokyo で今の日時を日本の時刻にして、created_at が 2026-06-01 09:30:00 かを見る。
+     * 勤怠を作ると、設定の timezone で created_at に日本の時刻が入ることを確かめる。
+     * 日本の時刻にしない誤りが時刻のずれで分かるように、今の日時を UTC の時刻で固定する。
      *
      * @return void 返す値はない
      */

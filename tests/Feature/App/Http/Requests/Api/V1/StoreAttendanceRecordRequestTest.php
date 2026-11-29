@@ -15,8 +15,8 @@ class StoreAttendanceRecordRequestTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 他の人に同じ日の勤怠があっても、送る人の勤怠を登録できることを確かめる。
-     * 他の一般ユーザーの 2026-05-01 の勤怠があるときに、一般ユーザーが POST /api/v1/attendance-records で正しい値を送り、rules() が date の Rule::unique() で重なりを確かめる勤怠を送る人の勤怠に絞って通して、エラーにならず、送る人の 2026-05-01 の勤怠が1行でき、201 が返り、他の人の勤怠は変わらないかを見る。
+     * 他の人に同じ日の勤怠があっても、rules() が date の重なりを送る人の勤怠だけで確かめ、勤怠を登録させることを確かめる。
+     * 送る人で絞らずに重なりを確かめる誤りが分かるように、他の一般ユーザーの勤怠を送る日と同じ日にする。
      *
      * @return void 返す値はない
      */
@@ -48,8 +48,7 @@ class StoreAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 送る人に同じ日の勤怠がすでにあると、勤怠日のエラーで止まることを確かめる。
-     * 送る人の 2026-05-01 の勤怠があるときに、一般ユーザーが POST /api/v1/attendance-records で正しい値を送り、rules() が date の Rule::unique() で止めて、422 が返り、errors の date に「この日付の勤怠は既に登録されています。」が出て、勤怠が増えないかを見る。
+     * 送る人に同じ日の勤怠がすでにあるなら、rules() が date の重なりで止め、勤怠日のエラーを返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -69,8 +68,7 @@ class StoreAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 退勤時刻が空なら、エラーにならずに勤怠を登録できることを確かめる。
-     * 一般ユーザーが POST /api/v1/attendance-records で clock_out を空にして送り、rules() が clock_out の nullable で通して、エラーにならず、勤怠が1行でき、clock_out が空で、201 が返るかを見る。
+     * 退勤時刻が空なら、rules() が clock_out の nullable で通し、退勤が空の勤怠を登録させることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -91,8 +89,8 @@ class StoreAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 退勤時刻が出勤時刻のすぐ後なら、エラーにならずに勤怠を登録できることを確かめる。
-     * 一般ユーザーが POST /api/v1/attendance-records で出勤 09:00:00、退勤 09:00:01 を送り、rules() が clock_out の after:clock_in で通して、エラーにならず、勤怠が1行でき、201 が返るかを見る。
+     * 退勤時刻が出勤時刻のすぐ後なら、rules() が clock_out の after で止めずに勤怠を登録させることを確かめる。
+     * 前後の境目の誤りが分かるように、退勤時刻を出勤時刻の1秒後にする。
      *
      * @return void 返す値はない
      */
@@ -108,8 +106,7 @@ class StoreAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 備考が空なら、エラーにならずに勤怠を登録できることを確かめる。
-     * 一般ユーザーが POST /api/v1/attendance-records で comment を空にして送り、rules() が comment の nullable で通して、エラーにならず、勤怠が1行でき、comment が空で、201 が返るかを見る。
+     * 備考が空なら、rules() が comment の nullable で通し、備考が空の勤怠を登録させることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -130,8 +127,8 @@ class StoreAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 備考が上限の長さちょうどなら、エラーにならずに勤怠を登録できることを確かめる。
-     * 一般ユーザーが POST /api/v1/attendance-records で comment を255文字にして送り、rules() が comment の max:255 で通して、エラーにならず、勤怠が1行でき、comment が送った255文字で、201 が返るかを見る。
+     * 備考が上限の長さちょうどなら、rules() が comment の max で止めずに勤怠を登録させることを確かめる。
+     * 上限の境目の誤りが分かるように、備考を上限ちょうどの255文字にする。
      *
      * @return void 返す値はない
      */
@@ -153,8 +150,7 @@ class StoreAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 勤怠日が空だと、勤怠日が必須のエラーで止まることを確かめる。
-     * 一般ユーザーが POST /api/v1/attendance-records で date を空にして送り、rules() が date の required で止めて、422 が返り、errors の date に「勤怠日は必須です。」が出て、勤怠ができないかを見る。
+     * 勤怠日が空なら、rules() が date の required で止め、勤怠日が必須のエラーを返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -170,8 +166,8 @@ class StoreAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 勤怠日の形が違うと、勤怠日の形のエラーで止まることを確かめる。
-     * 一般ユーザーが POST /api/v1/attendance-records で date を 2026/05/01 にして送り、rules() が date の date_format:Y-m-d で止めて、422 が返り、errors の date に「勤怠日は YYYY-MM-DD 形式で指定してください。」が出て、勤怠ができないかを見る。
+     * 勤怠日の形が違うなら、rules() が date の date_format で止め、勤怠日の形のエラーを返すことを確かめる。
+     * 日付として読めても形の決まりで止まるかが分かるように、勤怠日を区切りだけが違う 2026/05/01 にする。
      *
      * @return void 返す値はない
      */
@@ -187,8 +183,7 @@ class StoreAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 出勤時刻が空だと、出勤時刻が必須のエラーで止まることを確かめる。
-     * 一般ユーザーが POST /api/v1/attendance-records で clock_in を空にし、clock_out を送らずに送り、rules() が clock_in の required で止めて、422 が返り、errors の clock_in に「出勤時刻は必須です。」が出て、勤怠ができないかを見る。
+     * 出勤時刻が空なら、rules() が clock_in の required で止め、出勤時刻が必須のエラーを返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -204,8 +199,8 @@ class StoreAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 出勤時刻の形が違うと、出勤時刻の形のエラーで止まることを確かめる。
-     * 一般ユーザーが POST /api/v1/attendance-records で clock_in を 09:00 にし、clock_out を送らずに送り、rules() が clock_in の date_format:H:i:s で止めて、422 が返り、errors の clock_in に「出勤時刻は HH:MM:SS 形式で指定してください。」が出て、勤怠ができないかを見る。
+     * 出勤時刻の形が違うなら、rules() が clock_in の date_format で止め、出勤時刻の形のエラーを返すことを確かめる。
+     * 秒のない時刻を通す誤りが分かるように、出勤時刻を時と分だけの 09:00 にする。
      *
      * @return void 返す値はない
      */
@@ -221,8 +216,7 @@ class StoreAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 退勤時刻の形が違うと、退勤時刻には形のエラーだけが出て、前後のエラーは出ないことを確かめる。
-     * 一般ユーザーが POST /api/v1/attendance-records で clock_out を 6時 にして送り、rules() が clock_out の date_format:H:i:s で止め、bail で after:clock_in まで比べずに、422 が返り、errors の clock_out が「退勤時刻は HH:MM:SS 形式で指定してください。」の1つだけで、勤怠ができないかを見る。
+     * 退勤時刻の形が違うなら、rules() が clock_out の形のエラーだけを返し、前後のエラーを返さないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -238,8 +232,8 @@ class StoreAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 退勤時刻が出勤時刻と同じだと、退勤時刻の前後のエラーで止まることを確かめる。
-     * 一般ユーザーが POST /api/v1/attendance-records で出勤と退勤を 09:00:00 にして送り、rules() が clock_out の after:clock_in で止めて、422 が返り、errors の clock_out に「退勤時刻は出勤時刻より後の時刻を指定してください。」が出て、勤怠ができないかを見る。
+     * 退勤時刻が出勤時刻と同じなら、rules() が clock_out の after で止め、退勤時刻の前後のエラーを返すことを確かめる。
+     * 前後の境目の誤りが分かるように、退勤時刻を出勤時刻と同じ時刻にする。
      *
      * @return void 返す値はない
      */
@@ -255,8 +249,8 @@ class StoreAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 備考が上限の長さを1つ超えると、備考のエラーで止まることを確かめる。
-     * 一般ユーザーが POST /api/v1/attendance-records で comment を256文字にして送り、rules() が comment の max:255 で止めて、422 が返り、errors の comment に「備考は 255 文字以内で入力してください。」が出て、勤怠ができないかを見る。
+     * 備考が上限の長さを1つ超えるなら、rules() が comment の max で止め、備考の長さのエラーを返すことを確かめる。
+     * 上限の境目の誤りが分かるように、備考を上限より1文字多い256文字にする。
      *
      * @return void 返す値はない
      */
@@ -272,8 +266,7 @@ class StoreAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 備考が文字でないと、備考のエラーで止まることを確かめる。
-     * 一般ユーザーが POST /api/v1/attendance-records で comment を配列 ['a'] にして送り、rules() が comment の string で止めて、422 が返り、errors の comment に「備考は文字で指定してください。」が出て、勤怠ができないかを見る。
+     * 備考が文字でないなら、rules() が comment の string で止め、備考の型のエラーを返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -289,8 +282,8 @@ class StoreAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 送る人に別の日の勤怠があっても、勤怠を登録できることを確かめる。
-     * 送る人の 2026-05-01 の勤怠があるときに、一般ユーザーが POST /api/v1/attendance-records で date を 2026-05-02 にして送り、rules() が date の Rule::unique() で重なりを送った日と同じ日の勤怠だけで確かめて通して、エラーにならず、送る人の 2026-05-02 の勤怠が1行でき、201 が返るかを見る。
+     * 送る人に別の日の勤怠があっても、rules() が date の重なりを送った日だけで確かめ、勤怠を登録させることを確かめる。
+     * 日付で絞らずに重なりを確かめる誤りが分かるように、送る人の勤怠を送る日の前日にする。
      *
      * @return void 返す値はない
      */
@@ -314,8 +307,7 @@ class StoreAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 出勤時刻の形が違うと、退勤時刻が正しくても退勤時刻に前後のエラーが付かないことを確かめる。
-     * 一般ユーザーが POST /api/v1/attendance-records で clock_in を 09:00、clock_out を 18:00:00 にして送り、withValidator() が clock_in にエラーがあるときに正しい clock_out に付いた前後のエラーを消して、errors に clock_out のキーがなく、422 が返り、errors の clock_in に「出勤時刻は HH:MM:SS 形式で指定してください。」が出て、勤怠ができないかを見る。
+     * 出勤時刻の形が違うなら、退勤時刻が正しくても、withValidator() が退勤時刻の前後のエラーを消すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -332,8 +324,7 @@ class StoreAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * 出勤時刻と退勤時刻の両方の形が違うと、退勤時刻の形のエラーが消えずに残ることを確かめる。
-     * 一般ユーザーが POST /api/v1/attendance-records で clock_in を 09:00、clock_out を 6時 にして送り、withValidator() が前後のエラーだけを消して clock_out の形のエラーを残し、422 が返り、errors の clock_out に「退勤時刻は HH:MM:SS 形式で指定してください。」が出て、clock_in に「出勤時刻は HH:MM:SS 形式で指定してください。」が出て、勤怠ができないかを見る。
+     * 出勤時刻と退勤時刻の両方の形が違うなら、withValidator() が退勤時刻の形のエラーを消さずに残すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -350,7 +341,8 @@ class StoreAttendanceRecordRequestTest extends TestCase
     }
 
     /**
-     * ユーザーを Sanctum で認証し、勤怠の登録に JSON を送る。条件に書いていない項目は、date 2026-05-01、clock_in 09:00:00、clock_out 18:00:00、comment 在宅勤務のため を送る。
+     * ユーザーを Sanctum で認証し、勤怠の登録に JSON を送る。
+     * 各テストが確かめる項目のほかでエラーにならないように、変えない項目には正しい値を送る。
      *
      * @param  User  $user  送る人
      * @param  array<string, mixed>  $overrides  既定の値から変える項目と値

@@ -18,7 +18,7 @@ class AttendanceRecord extends Model
 {
     use HasFactory;
 
-    // 提供された Blade の打刻のボタンがこの値を送るので、値の文字は変えない
+    // 提供された Blade の打刻のボタンがこの値を送るため、定数の値の文字を変えない。
     public const ACTION_CLOCK_IN = 'clock_in';
 
     public const ACTION_CLOCK_OUT = 'clock_out';
@@ -32,15 +32,15 @@ class AttendanceRecord extends Model
     // 勤怠と申請の備考のカラムに入る文字数の上限で、これより長い備考は受けない。
     public const COMMENT_MAX_LENGTH = 255;
 
-    // 要件で決まった始業と終業の時刻で、出勤がこれより後なら遅刻、退勤がこれより前なら早退にする
+    // 要件で決まった始業と終業の時刻で、出勤がこれより後なら遅刻、退勤がこれより前なら早退にする。
     private const START_TIME = '09:00';
 
     private const END_TIME = '18:00';
 
-    // 要件で決まった基準で、勤務がこの分を超えた分を残業にする
+    // 要件で決まった基準で、勤務がこの分を超えた分を残業にする。
     private const REGULAR_WORK_MINUTES = 480;
 
-    // 要件で決まった基準で、勤務がこの分を超えた日を長時間労働にする
+    // 要件で決まった基準で、勤務がこの分を超えた日を長時間労働にする。
     private const LONG_WORK_MINUTES = 600;
 
     protected $fillable = [
@@ -58,8 +58,8 @@ class AttendanceRecord extends Model
     ];
 
     /**
-     * モデルのイベントを登録する。Laravel が、このモデルを最初に使うときに1回だけ呼ぶ。
-     * 勤怠を消すときに、同じ人と日付の申請も消す。申請は勤怠の番号を持たず、データベースの外部キーでは勤怠と一緒に消えないため。申請の休憩は、申請への外部キーで一緒に消える。
+     * 勤怠を消すときに、同じ人と日付の申請も消すイベントを登録する。
+     * 申請は勤怠の番号を持たず、データベースの外部キーでは勤怠と一緒に消えないため、勤怠を消すときに同じ人と日付の申請を消す。
      *
      * @return void 返す値はない
      */
@@ -104,7 +104,8 @@ class AttendanceRecord extends Model
     }
 
     /**
-     * ?date= の値から、表示する月の初めの日と、前の月と次の月の値を返す。値がないか読めないときは、今の月にする。
+     * ?date= の値から、表示する月の初めの日と、前の月と次の月の値を返す。
+     * 読めない値でエラーを出す画面がないため、値がないか読めないときは今の月を出す。
      *
      * @param  mixed  $value  ?date= の値
      * @return array{date: Carbon, previousMonth: string, nextMonth: string} 表示する月の初めの日と、前月と翌月の Y-m
@@ -121,7 +122,8 @@ class AttendanceRecord extends Model
     }
 
     /**
-     * 渡されたユーザーと月について、月の全部の日の勤怠一覧の行を返す。勤怠のない日は、日付のほかを null にする。
+     * 渡されたユーザーと月について、月の全部の日の勤怠一覧の行を返す。
+     * 勤怠がない日も勤怠詳細を開けるように、勤怠のない日も日付だけの行を入れる。
      *
      * @param  User  $user  勤怠を読むユーザー
      * @param  Carbon  $month  表示する月の中の日
@@ -155,8 +157,9 @@ class AttendanceRecord extends Model
     }
 
     /**
-     * 今の時刻で出勤を打刻し、今日の勤怠を返す。同じ日の勤怠がもうあれば、その行を返して書き換えない。
-     * 日付と時刻は、1回だけ取った今の日時から作る。こうすると、0時をまたいでも、日付と時刻が食い違わない。
+     * 今の時刻で出勤を打刻し、今日の勤怠を返す。
+     * ボタンを2回押しても最初の出勤の時刻を残すため、同じ日の勤怠がもうあれば書き換えずにその行を返す。
+     * 0時をまたいでも日付と時刻が食い違わないように、日付と時刻を1回だけ取った今の日時から作る。
      *
      * @param  User  $user  出勤するユーザー
      * @return self 今日の勤怠
@@ -177,7 +180,7 @@ class AttendanceRecord extends Model
     }
 
     /**
-     * 今の時刻で退勤を打刻する。今の時刻が出勤と全く同じ秒なら、何も書かない。
+     * 今の時刻で退勤を打刻する。
      *
      * @return void 返す値はない（退勤の時刻と計算した値を、この勤怠に保存する）
      */
@@ -185,7 +188,7 @@ class AttendanceRecord extends Model
     {
         $now = now()->toTimeString();
 
-        // 出勤と全く同じ秒の退勤は長さ0秒の勤務になり、実際の勤務ではないので書かない
+        // 出勤と全く同じ秒の退勤は長さ0秒の勤務になり実際の勤務ではないため、退勤の時刻を書かない。
         if ($now === $this->clock_in) {
             return;
         }
@@ -196,7 +199,7 @@ class AttendanceRecord extends Model
 
     /**
      * 今の時刻で休憩入を打刻し、休憩の行を作る。
-     * 戻りのない休憩は休憩時間の計算に入らないので、計算した値は変わらない。そのため、計算し直さない。
+     * 戻りのない休憩は休憩時間の計算に入らず、計算した値が変わらないため、休憩時間と勤務時間を計算し直さない。
      *
      * @return void 返す値はない（休憩の行を保存する）
      */
@@ -206,7 +209,7 @@ class AttendanceRecord extends Model
     }
 
     /**
-     * 今の時刻で休憩戻を打刻し、戻りのない休憩のうち最新の1行に戻りの時刻を書く。今の時刻がその休憩の入りと全く同じ秒なら、何も書かない。
+     * 今の時刻で休憩戻を打刻し、戻りのない休憩のうち最新の1行に戻りの時刻を書く。
      *
      * @return void 返す値はない（休憩の戻りと計算した値を保存する）
      */
@@ -215,7 +218,7 @@ class AttendanceRecord extends Model
         $openBreak = $this->breaks()->open()->latest('break_in')->first();
         $now = now()->toTimeString();
 
-        // 休憩入と全く同じ秒の休憩戻は長さ0秒の休憩になり、実際の休憩ではないので書かない
+        // 休憩入と全く同じ秒の休憩戻は長さ0秒の休憩になり実際の休憩ではないため、戻りの時刻を書かない。
         if ($now === $openBreak->break_in) {
             return;
         }
@@ -225,7 +228,7 @@ class AttendanceRecord extends Model
     }
 
     /**
-     * この勤怠と同じ人と日付の、承認待ちの修正申請を返す。なければ null を返す。
+     * この勤怠と同じ人と日付の、承認待ちの修正申請を返す。
      *
      * @return Application|null 承認待ちの修正申請
      */
@@ -235,9 +238,9 @@ class AttendanceRecord extends Model
     }
 
     /**
-     * 勤怠詳細の画面に渡す値を返す。休憩は入りの早い順に、0からの連番で並べる。
-     * エラーで戻ったときに送った値を渡すと、備考の書き忘れだけで時刻を打ち直さないよう、時刻、休憩、備考を送った値に置き換える。
-     * 勤怠がない日の保存していない勤怠でも呼べ、そのときは id と時刻を null、休憩を空の配列にして返す。
+     * 勤怠詳細の画面に渡す値を返す。
+     * 備考の書き忘れなどでエラーになったときに時刻を打ち直さなくて済むように、エラーで戻ったときに送った値で時刻、休憩、備考を置き換える。
+     * 勤怠がない日も同じ画面で申請できるように、保存していない勤怠でも id と時刻を null、休憩を空の配列にした値を返す。
      *
      * @param  array<string, mixed>  $oldInput  エラーで戻ったときに送った値（なければ空の配列で、勤怠の値のまま返す）
      * @return array<string, mixed> id、year、date、full_date（フォームの送り先に使う Y-m-d の日付）、clock_in、clock_out、breaks、comment
@@ -268,7 +271,7 @@ class AttendanceRecord extends Model
         $breakIns = $oldInput['new_break_in'] ?? [];
         $breakOuts = $oldInput['new_break_out'] ?? [];
 
-        // map() はキーを保つので、送った行の番号のまま並び、エラーの文言が同じ行に出る
+        // 送った行の番号のままエラーの文言が同じ行に出るように、キーを保つ map() で並べる。
         $breaks = collect(is_array($breakIns) ? $breakIns : [])
             ->map(fn (mixed $breakIn, int|string $index): array => [
                 'break_in' => $breakIn,
@@ -276,7 +279,7 @@ class AttendanceRecord extends Model
             ])
             ->all();
 
-        // 画面が最後に追加用の空の行を足すので、送った最後の行が両方空なら除き、空の行が2つ並ばないようにする
+        // 画面が最後に追加用の空の行を足すため、空の行が2つ並ばないように、送った最後の行が両方空なら除く。
         $lastIndex = array_key_last($breaks);
 
         if ($lastIndex !== null && blank($breaks[$lastIndex]['break_in']) && blank($breaks[$lastIndex]['break_out'])) {
@@ -292,8 +295,8 @@ class AttendanceRecord extends Model
     }
 
     /**
-     * ルートの {date} の文字を、Y-m-d の形で厳しく読み、その日の初めの時刻にして返す。読めない文字と日付としてない値は null を返す。
-     * 今日との前後は比べない（今日と今日より後の日を受け付けないのは、呼ぶ側で決める）。
+     * ルートの {date} の文字を Y-m-d の形で厳しく読み、その日の初めの時刻にして返す。
+     * 今日より後の日を受け付けるかは画面ごとに呼ぶ側で決めるため、今日との前後は比べない。
      *
      * @param  string  $value  ルートの {date} の文字（例：2026-11-03）
      * @return Carbon|null その日の初めの時刻。読めなければ null
@@ -301,18 +304,18 @@ class AttendanceRecord extends Model
     public static function parseDateParameter(string $value): ?Carbon
     {
         try {
-            // 先頭の ! で、日付だけを読み、時刻を 00:00:00 にする
+            // 日付だけを読んで時刻を 00:00:00 にするため、形の先頭に ! を付ける。
             $date = Carbon::createFromFormat('!Y-m-d', $value);
         } catch (InvalidFormatException) {
             return null;
         }
 
-        // 2026-02-30 は 2026-03-02 に、2026-2-3 は 2026-02-03 に読み替えられるので、読んだ日を同じ形に戻して元の文字と同じときだけ受け付ける
+        // 2026-02-30 は 2026-03-02 に、2026-2-3 は 2026-02-03 に読み替えられるため、読んだ日を同じ形に戻して元の文字と同じときだけ受け付ける。
         return $date->format('Y-m-d') === $value ? $date : null;
     }
 
     /**
-     * ?date= の値を、その日の初めの時刻にして返す。値がないか読めないときは、今日にする。
+     * ?date= の値を、その日の初めの時刻にして返す。
      *
      * @param  mixed  $value  ?date= の値
      * @return Carbon 表示する日の初めの時刻
@@ -323,7 +326,7 @@ class AttendanceRecord extends Model
             try {
                 return Carbon::parse($value)->startOfDay();
             } catch (InvalidFormatException) {
-                // 読めない値はエラーを出す画面がないので、今日にする
+                // 読めない値でエラーを出す画面がないため、読めない値は今日にする。
             }
         }
 
@@ -331,10 +334,9 @@ class AttendanceRecord extends Model
     }
 
     /**
-     * 渡されたユーザーと月について、CSV に書く日ごとの行を返す。行の値は、ID、名前、日付、出勤、退勤、休憩、合計の順にする。
+     * 渡されたユーザーと月の、CSV に書く日ごとの行を返す。
      * 給与計算など他のシステムとつなぐときに人を見分けられるように、全部の行の先頭にユーザーの ID と名前を入れる。
-     * 休憩と合計は、画面と同じく `8:00` の形にする。勤怠のない日は、ID と名前と日付のほかを null のまま返す。
-     * 名前が `=`、`+`、`-`、`@` で始まるときは、表計算ソフトが数式として動かさないように、先頭にタブを付ける。
+     * 名前が `=`、`+`、`-`、`@` で始まるときは、表計算ソフトが数式として動かさないように、名前の先頭にタブを付ける。
      *
      * @param  User  $user  勤怠を書き出すユーザー
      * @param  Carbon  $month  書き出す月の中の日
@@ -357,21 +359,23 @@ class AttendanceRecord extends Model
 
     /**
      * 管理者の直接修正のフォームの値を、rewrite() が受け取る出勤、退勤、備考と休憩の行に組み直して渡す。
-     * 入りと戻りが両方空の休憩の行は、toBreakRows() で除く。
+     * AttendanceDetailRequest の required_with で休憩の入りと戻りは両方あるか両方空になり、両方空の行は toBreakRows() が除くため、休憩のどの行も入りと戻りを文字として rewrite() に渡す。
      *
      * @param  array{new_clock_in: string, new_clock_out: string, new_break_in?: array<int, string|null>, new_break_out?: array<int, string|null>, comment: string}  $validated  バリデーションを通った入力
      * @return void 返す値はない（rewrite() が、書き換えた値と計算した値をこの勤怠に保存する）
      */
     public function applyAdminEdit(array $validated): void
     {
+        /** @var array<int, array{break_in: string, break_out: string}> $breaks */
         $breaks = self::toBreakRows($validated['new_break_in'] ?? [], $validated['new_break_out'] ?? []);
 
         $this->rewrite($validated['new_clock_in'], $validated['new_clock_out'], $validated['comment'], $breaks);
     }
 
     /**
-     * 管理者の直接修正で、渡された人と日付の勤怠を作って書き、作った勤怠を返す。勤怠がない日の直接修正から呼ぶ。
-     * 勤怠は出勤が必須なので、送られた出勤で作ってから applyAdminEdit() で書く。勤怠の作成と書き込みを1つのトランザクションにまとめ、どちらかが失敗したら両方を元に戻す。
+     * 管理者の直接修正で、渡された人と日付の勤怠を作って書き、作った勤怠を返す。
+     * 勤怠のカラムは出勤が必須のため、送られた出勤で勤怠を作ってから残りの値を書く。
+     * 途中で失敗したときに出勤だけの勤怠を残さないため、勤怠の作成と書き込みを1つのトランザクションにまとめる。
      *
      * @param  User  $user  勤怠を作る一般ユーザー
      * @param  string  $date  勤怠を作る日（例：2026-11-03）
@@ -393,13 +397,13 @@ class AttendanceRecord extends Model
 
     /**
      * 休憩時間、勤務時間、残業時間と、遅刻、早退、長時間労働のフラグを計算して保存する。
-     * 時刻を書いた後に呼ぶ。退勤がないときは、勤務時間と残業時間を空にする。
+     * 退勤するまでは勤務の長さが決まらないため、退勤がないときは勤務時間と残業時間を空にする。
      *
      * @return void 返す値はない（計算した値は、この勤怠に保存する）
      */
     public function recalculate(): void
     {
-        // 前に読み込んだ休憩を使い回すと、後から足したり消したりした休憩が計算に入らないので、毎回データベースから読み直す
+        // 前に読み込んだ休憩を使い回すと後から足したり消したりした休憩が計算に入らないため、休憩を毎回データベースから読み直す。
         $breakMinutes = $this->breaks()
             ->whereNotNull('break_out')
             ->get()
@@ -431,7 +435,7 @@ class AttendanceRecord extends Model
 
     /**
      * この勤怠と同じ人と日付の修正申請を読むクエリを返す。
-     * 申請は勤怠がない日にも出せるように勤怠の番号を持たず、人と日付で勤怠とつながるので、リレーションではなく人と日付で探す。
+     * 申請は勤怠がない日にも出せるように勤怠の番号を持たないため、リレーションではなく人と日付で申請を探す。
      *
      * @return Builder<Application> 同じ人と日付の修正申請を読むクエリ
      */
@@ -444,7 +448,8 @@ class AttendanceRecord extends Model
 
     /**
      * 休憩の入りの配列と戻りの配列から、同じ番号どうしを組にした休憩の行を返す。
-     * 入りと戻りが両方空の行は、追加用の空の行か消した休憩の行なので、休憩にしない。修正申請と管理者の直接修正で、休憩にする行の決まりをそろえるため、この1か所にまとめる。
+     * 入りと戻りが両方空の行は追加用の空の行か消した休憩の行のため、その行を休憩にしない。
+     * 修正申請と管理者の直接修正で休憩にする行の決まりをそろえるため、組にする処理をこの1か所にまとめる。
      *
      * @param  array<int|string, string|null>  $breakIns  休憩の入りの配列（フォームの new_break_in）
      * @param  array<int|string, string|null>  $breakOuts  休憩の戻りの配列（フォームの new_break_out）
@@ -460,8 +465,10 @@ class AttendanceRecord extends Model
     }
 
     /**
-     * 渡された出勤、退勤、備考と休憩の行で、この勤怠を1つのトランザクションで書き換える。管理者の直接修正と修正申請の承認の両方から呼ぶ。
-     * 時と分を変えていない出勤と退勤は、今の値（秒を含む）を残す。休憩の秒は replaceBreaks() が残す。
+     * 渡された出勤、退勤、備考と休憩の行で、この勤怠を書き換える。
+     * 管理者の直接修正と修正申請の承認で書き換え方をそろえるため、勤怠の書き換えをこの1か所にまとめる。
+     * 途中で失敗したときに勤怠と休憩が食い違った状態を残さないため、勤怠と休憩の書き込みを1つのトランザクションにまとめる。
+     * 画面は分までしか入力できないため、時と分を変えていない出勤と退勤は打刻で入った秒を含む今の値を残す。
      *
      * @param  string  $clockIn  書き換える出勤（例：09:00）
      * @param  string  $clockOut  書き換える退勤（例：18:00）
@@ -481,8 +488,8 @@ class AttendanceRecord extends Model
     }
 
     /**
-     * 休憩の行を全部消して渡された行に置換し、計算し直す。rewrite() から呼ぶ。
-     * 時と分が消す前の休憩の時刻と同じ時刻は、消す前の値（秒を含む）で作る。入りは消す前の入りと、戻りは消す前の戻りと比べる。
+     * 休憩の行を全部消して渡された行に置き換え、計算し直す。
+     * 画面は分までしか入力できないため、時と分が消す前の休憩の時刻と同じ時刻は、打刻で入った秒を含む消す前の値で作る。
      *
      * @param  array<int, array{break_in: string, break_out: string|null}>  $breaks  作る休憩の行
      * @return void 返す値はない（休憩の行と計算した値を保存する）
@@ -508,7 +515,7 @@ class AttendanceRecord extends Model
     }
 
     /**
-     * 出勤を H:i の文字で返す。勤怠がない日の保存していない勤怠で、出勤がなければ null を返す。
+     * 出勤を H:i の文字で返す。
      *
      * @return string|null 出勤（例：09:00）
      */
@@ -518,7 +525,7 @@ class AttendanceRecord extends Model
     }
 
     /**
-     * 退勤を H:i の文字で返す。退勤がなければ null を返す。
+     * 退勤を H:i の文字で返す。
      *
      * @return string|null 退勤（例：18:00）
      */
@@ -528,7 +535,8 @@ class AttendanceRecord extends Model
     }
 
     /**
-     * 勤務時間を 08:00 の形で返すアクセサ。total_time の名前で読む。勤務時間が空なら null を返す。
+     * 勤務時間を 08:00 の形で返す。
+     * 提供された Blade が勤務時間を total_time の名前で読んで時刻の形で出すため、分の数のカラムを 08:00 の形にして返す。
      *
      * @return Attribute<string|null, never> 勤務時間の文字
      */
@@ -538,7 +546,9 @@ class AttendanceRecord extends Model
     }
 
     /**
-     * 休憩時間を 01:00 の形で返すアクセサ。total_break_time の名前で読む。休憩時間が空か0なら null を返す。
+     * 休憩時間を 01:00 の形で返す。
+     * 提供された Blade が休憩時間を total_break_time の名前で読んで時刻の形で出すため、分の数のカラムを 01:00 の形にして返す。
+     * 休憩がない日の休憩時間の欄を空にするため、休憩時間が0のときも null を返す。
      *
      * @return Attribute<string|null, never> 休憩時間の文字
      */
@@ -548,9 +558,9 @@ class AttendanceRecord extends Model
     }
 
     /**
-     * 渡された文字が `=`、`+`、`-`、`@` で始まるときは、先頭にタブを付けて返す。それ以外は、そのまま返す。
-     * 先頭にタブがあると、表計算ソフトは値を数式ではなく文字として扱う。
-     * タブと改行で始まる値は数えない。名前の前後の空白（タブと改行も入る）は、Laravel の初期のミドルウェアの `TrimStrings` が消すので、タブと改行で始まる名前は入らない。
+     * 渡された文字が `=`、`+`、`-`、`@` で始まるときは、先頭にタブを付けて返す。
+     * 先頭にタブがあると表計算ソフトが値を数式ではなく文字として扱うため、数式になる文字の先頭にタブを付ける。
+     * 名前の前後の空白（タブと改行も入る）は Laravel の初期のミドルウェアの `TrimStrings` が消し、タブと改行で始まる名前は入らないため、タブと改行で始まる値は数えない。
      *
      * @param  string  $value  CSV に書く文字
      * @return string 数式にならないようにした文字
@@ -565,7 +575,8 @@ class AttendanceRecord extends Model
     }
 
     /**
-     * 時刻の文字を、0時からの分の数にして返す。画面に出る時刻と計算の結果を合わせるため、秒は切り捨てる。
+     * 時刻の文字を、0時からの分の数にして返す。
+     * 画面に出る時刻と計算の結果を合わせるため、秒を切り捨てる。
      *
      * @param  string  $time  時刻（例：09:00:19）
      * @return int 0時からの分の数（例：540）
@@ -579,7 +590,7 @@ class AttendanceRecord extends Model
 
     /**
      * 送った時刻と時と分が同じ今の時刻があれば、その今の時刻（秒を含む）を返し、なければ送った時刻を返す。
-     * 画面は分までしか入力できないので、時と分を変えていない時刻は、打刻で入った秒を消さないように今の値を使う。
+     * 画面は分までしか入力できないため、時と分を変えていない時刻は打刻で入った秒を消さないように今の値を使う。
      *
      * @param  string|null  $sentTime  画面から送った時刻（例：09:00）。休憩の戻りが空なら null
      * @param  array<int, string|null>  $currentTimes  今の勤怠か休憩の時刻の一覧（例：09:00:19）

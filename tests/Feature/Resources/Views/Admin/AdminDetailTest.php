@@ -14,8 +14,7 @@ class AdminDetailTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 開いた勤怠が保存した勤怠（一般ユーザーの 2026-06-01）なら、フォームの送り先が /attendance/{id} になり、見出し、項目名、ボタン、休憩の追加用の行の名前、名前と日付の欄の属性が出ることを確かめる。
-     * 一般ユーザーの 2026-06-01 の休憩のない勤怠があるときに、管理者が GET /attendance/{id} を送り、admin-detail.blade.php が $attendanceRecord['id'] があるかで action を分けて、200 で admin.admin-detail のフォームの送り先が /attendance/{id} で、見出し「勤怠詳細」と、項目名「名前」「日付」「出勤・退勤」「休憩」「備考」とボタン「修正」がこの順に出て、追加用の空の行の名前が「休憩」で、「休憩2」が出ず、名前と日付の欄に readonly が付くかを見る。
+     * 管理者が保存した勤怠の詳細を開くと、admin-detail.blade.php がフォームの送り先をその勤怠の URL にし、見出し、項目名、ボタン、追加用の行の名前と欄の属性を出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -39,8 +38,8 @@ class AdminDetailTest extends TestCase
     }
 
     /**
-     * 開いた勤怠が勤怠がない日の空の勤怠（一般ユーザーの 2026-06-02）なら、フォームの送り先が /admin/attendance/staff/{id}/date/2026-06-02 になることを確かめる。
-     * 一般ユーザーの 2026-06-02 の勤怠がないときに、管理者が 2026-06-03 に GET /admin/attendance/staff/{id}/date/2026-06-02 を送り、admin-detail.blade.php が $attendanceRecord['id'] があるかで action を分けて、200 で admin.admin-detail のフォームの送り先が同じ URL かを見る。
+     * 管理者が勤怠がない日の詳細を開くと、admin-detail.blade.php がフォームの送り先をその人とその日の URL にすることを確かめる。
+     * 勤怠がない日の詳細は昨日までしか開けないため、開く日を表示する日の翌日にする。
      *
      * @return void 返す値はない
      */
@@ -58,8 +57,8 @@ class AdminDetailTest extends TestCase
     }
 
     /**
-     * 勤怠の休憩が1行（12:00〜13:00）なら、「〜」の数が出勤・退勤の行と休憩の行の2になることを確かめる。
-     * 一般ユーザーの 2026-06-01 の勤怠の休憩が1行のときに、管理者が GET /attendance/{id} を送り、admin-detail.blade.php が追加用の空の休憩の行に「〜」を出さずに、200 で「〜」の数が2かを見る。
+     * 管理者が休憩のある勤怠の詳細を開くと、admin-detail.blade.php が追加用の空の休憩の行に入りと戻りの間の区切りの記号を出さないことを確かめる。
+     * 追加用の行にも「〜」を出す誤りが「〜」の数で分かるように、休憩を1行だけ置く。
      *
      * @return void 返す値はない
      */
@@ -77,8 +76,7 @@ class AdminDetailTest extends TestCase
     }
 
     /**
-     * 出勤・退勤と備考を空にして送ってエラーで戻ったなら、出勤・退勤と備考のエラーの文言がそれぞれの欄の後に出ることを確かめる。
-     * 一般ユーザーの 2026-06-01 の勤怠に、管理者が POST /attendance/{id} で出勤・退勤と備考を空にして送ってエラーで戻った後に GET /attendance/{id} を送り、admin-detail.blade.php が @error('new_clock_in')、@error('new_clock_out')、@error('comment') の文言を出して、200 で出勤・退勤の欄の後に「出勤時間を入力してください」「退勤時間を入力してください」、休憩の欄の後に備考の欄、その後に「備考を記入してください」がこの順に出るかを見る。
+     * 出勤・退勤と備考を空にして送ってエラーで戻ると、admin-detail.blade.php が出勤・退勤と備考のエラーの文言をそれぞれの欄の後に出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -105,8 +103,7 @@ class AdminDetailTest extends TestCase
     }
 
     /**
-     * 休憩の戻りを退勤より後にして送ってエラーで戻ったなら、休憩の戻りのエラーの文言がその休憩の欄の後に出ることを確かめる。
-     * 一般ユーザーの 2026-06-01 の勤怠に、管理者が POST /attendance/{id} で出勤 09:00、退勤 18:00、休憩 12:00〜19:00 を送ってエラーで戻った後に GET /attendance/{id} を送り、admin-detail.blade.php が @error('new_break_out.n') の文言を出して、200 で1行目の休憩の欄の後に「休憩時間もしくは退勤時間が不適切な値です」が出るかを見る。
+     * 休憩の戻りを退勤より後にして送ってエラーで戻ると、admin-detail.blade.php が休憩の戻りのエラーの文言をその休憩の欄の後に出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -132,8 +129,8 @@ class AdminDetailTest extends TestCase
     }
 
     /**
-     * 勤怠の休憩が2行なら、休憩の行の名前が「休憩」「休憩2」になり、追加用の行の名前が「休憩3」になることを確かめる。
-     * 一般ユーザーの 2026-06-01 の勤怠の休憩が 12:00〜13:00 と 15:00〜15:15 のときに、管理者が GET /attendance/{id} を送り、admin-detail.blade.php が $index === 0 で休憩の行の名前を分けて、200 で「休憩」、new_break_in[0] の 12:00、「休憩2」、new_break_in[1] の 15:00、「休憩3」、空の new_break_in[2] がこの順に出て、「〜」の数が3かを見る。
+     * 管理者が休憩が複数ある勤怠の詳細を開くと、admin-detail.blade.php が休憩の行と追加用の行の名前に2行目から番号を付けて出すことを確かめる。
+     * 2行目の名前と追加用の行の番号が分かるように、休憩を2行置く。
      *
      * @return void 返す値はない
      */

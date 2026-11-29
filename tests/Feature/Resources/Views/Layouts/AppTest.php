@@ -12,8 +12,7 @@ class AppTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * ログインしている一般ユーザーには、ヘッダーのロゴのリンク、メニュー、ログアウトのフォームとタイトルが出ることを確かめる。
-     * 一般ユーザーが GET /attendance を送り、app.blade.php が @if(Auth::check()) の中のメニューとログアウトのフォームを出して、200 でロゴの href="/"、href="/attendance"、href="/attendance/list"、href="/stamp_correction_request/list"、href="/attendance/report"、action="/logout" が出て、<title>勤怠管理システム</title> とロゴの画像（logo.svg、alt="logo"）が出て、メニューの文字「勤怠」「勤怠一覧」「申請」「レポート」とボタン「ログアウト」がこの順に出るかを見る。
+     * ログインしている一般ユーザーが画面を開くと、app.blade.php がヘッダーのロゴのリンク、メニュー、ログアウトのフォームとタイトルを出すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -37,8 +36,7 @@ class AppTest extends TestCase
     }
 
     /**
-     * ログインしていない人には、ヘッダーのロゴのリンクだけが出て、メニューとログアウトのフォームが出ないことを確かめる。
-     * ログインしていない人が GET /login を送り、app.blade.php が @if(Auth::check()) の中を出さずに、200 でロゴの href="/" が出て、action="/logout" と href="/attendance/list" が出ないかを見る。
+     * ログインしていない人が画面を開くと、app.blade.php がヘッダーのロゴのリンクだけを出し、メニューとログアウトのフォームを出さないことを確かめる。
      *
      * @return void 返す値はない
      */

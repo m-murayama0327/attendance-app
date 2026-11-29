@@ -14,8 +14,7 @@ class AttendanceBreakTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 休憩の戻りがあるなら、打刻の画面に「出勤中」が出ることを確かめる。
-     * 09:00 出勤の今日の勤怠に 12:00〜13:00 の休憩だけがあるときに、一般ユーザーが GET /attendance を開き、scopeOpen() が戻りのある休憩を除いて、200 でボタン clock_out と break_in だけが出るかを見る。
+     * 今日の休憩に戻りがあるときに打刻画面を開くと、scopeOpen() が戻りのある休憩を除き、出勤中の状態と退勤と休憩入のボタンだけが出ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -42,8 +41,7 @@ class AttendanceBreakTest extends TestCase
     }
 
     /**
-     * 休憩の戻りがないなら、打刻の画面に「休憩中」が出ることを確かめる。
-     * 今日の 09:00 出勤の勤怠に 12:00 からの戻りのない休憩があるときに、一般ユーザーが 12:30 に GET /attendance を開き、scopeOpen() が戻りのない休憩を残して、200 で「休憩中」が出て、ボタン break_out だけが出て、ボタンの文字が「休憩戻」かを見る。
+     * 今日の休憩に戻りがないときに打刻画面を開くと、scopeOpen() が戻りのない休憩を残し、休憩中の状態と休憩戻のボタンだけが出ることを確かめる。
      *
      * @return void 返す値はない
      */

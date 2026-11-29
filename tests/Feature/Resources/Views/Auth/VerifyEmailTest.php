@@ -11,8 +11,7 @@ class VerifyEmailTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 未認証の一般ユーザーがメール認証誘導画面を開くと、ロゴのリンク、タイトル、ロゴの画像、案内の文、リンクとボタンの文字が出て、再送の知らせが出ないことを確かめる。
-     * セッションの message がないときに、未認証の一般ユーザーが GET /email/verify を送り、verify-email.blade.php がロゴのリンクと文字を出して、200 でロゴの href="/" が出て、<title>メール認証</title> とロゴの画像（logo.svg、alt="logo"）が出て、案内の文「登録していただいたメールアドレスに認証メールを送付しました。」「メール認証を完了してください。」、リンク「認証はこちらから」（target="_blank" rel="noopener noreferrer"）、ボタン「認証メールを再送する」がこの順に出て、verify__flash が出ないかを見る。
+     * 未認証の一般ユーザーがメール認証誘導画面を開くと、verify-email.blade.php がロゴのリンク、タイトル、案内の文、リンクとボタンを出し、再送の知らせを出さないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -36,8 +35,7 @@ class VerifyEmailTest extends TestCase
     }
 
     /**
-     * 認証メールを再送した後のメール認証誘導画面では、再送の知らせが案内の文より前に出ることを確かめる。
-     * セッションの message が「認証メールを再送しました」のときに、未認証の一般ユーザーが GET /email/verify を送り、verify-email.blade.php が @if (session('message')) の知らせを出して、200 で <div class="verify__flash">認証メールを再送しました</div> が案内の文より前に出るかを見る。
+     * 認証メールを再送した後にメール認証誘導画面を開くと、verify-email.blade.php が再送の知らせを案内の文より前に出すことを確かめる。
      *
      * @return void 返す値はない
      */

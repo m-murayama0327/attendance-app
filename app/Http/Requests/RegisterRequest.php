@@ -6,17 +6,18 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class RegisterRequest extends FormRequest
 {
-    // users の name のカラムに入る文字数の上限で、これより長い名前は受けない。
+    // users の name のカラムに入らない名前を受けないため、名前の文字数の上限をカラムの長さと同じにする。
     private const NAME_MAX_LENGTH = 255;
 
-    // users の email のカラムに入る文字数の上限で、これより長いメールアドレスは受けない。
+    // users の email のカラムに入らないメールアドレスを受けないため、メールアドレスの文字数の上限をカラムの長さと同じにする。
     private const EMAIL_MAX_LENGTH = 255;
 
-    // 要件で決まったパスワードの文字数の下限で、これより短いパスワードは受けない。
+    // パスワードの文字数の下限は、要件で決まっている。
     private const PASSWORD_MIN_LENGTH = 8;
 
     /**
-     * 会員登録は、ログインしていない人が行うので、だれでも送れるようにする。
+     * true を返す。
+     * 会員登録はログインしていない人が行うため、送った人を確かめずに true を返す。
      *
      * @return bool 常に true
      */

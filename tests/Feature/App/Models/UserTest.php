@@ -26,8 +26,7 @@ class UserTest extends TestCase
     ];
 
     /**
-     * 会員登録をすると、登録したユーザーに VerifyEmail の通知が送られることを確かめる。
-     * ログインしていない人が POST /register に送り、クラスの宣言の implements MustVerifyEmail で Laravel が登録の後に認証メールを送るようにして、登録したユーザーに VerifyEmail の通知が1通送られ、ユーザーが1行でき、email_verified_at が null で、/attendance に移り、ログインした状態になるかを見る。
+     * 会員登録をすると、MustVerifyEmail を実装した User に認証メールの通知が1通送られ、未認証のままログインすることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -51,8 +50,7 @@ class UserTest extends TestCase
     }
 
     /**
-     * fill() に admin_status を true で渡しても、admin_status が入らず、null のままであることを確かめる。
-     * テストから新しい User の fill() に admin_status を true で渡し、$fillable が admin_status を受け付けず、admin_status が null のままかを見る。
+     * fill() に管理者の区分を渡しても、admin_status が空のままであることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -66,8 +64,8 @@ class UserTest extends TestCase
     }
 
     /**
-     * admin_status のデータベースの値が既定の 0 なら、bool の false で読めることを確かめる。
-     * テストから admin_status を渡さずにファクトリーでユーザーを作って fresh() で読み直し、$casts が admin_status を真偽値にして、false かを見る。
+     * admin_status を渡さずに作ったユーザーを読み直すと、$casts が admin_status を false の真偽値にすることを確かめる。
+     * 作った直後のモデルにはデータベースが入れた既定の値が入らないため、ユーザーをデータベースから読み直す。
      *
      * @return void 返す値はない
      */
@@ -79,8 +77,7 @@ class UserTest extends TestCase
     }
 
     /**
-     * 自分の勤怠と他の人の勤怠が1行ずつあっても、自分の勤怠の id だけを返すことを確かめる。
-     * テストから自分と他の人の勤怠を1行ずつ作って User の attendanceRecords を読み、attendanceRecords() が user_id で絞って、自分の勤怠の id だけを返すかを見る。
+     * 他の人の勤怠があっても、attendanceRecords() が自分の勤怠だけを返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -95,8 +92,7 @@ class UserTest extends TestCase
     }
 
     /**
-     * 自分の申請と他の人の申請が1行ずつあっても、自分の申請の id だけを返すことを確かめる。
-     * テストから自分と他の人の申請を1行ずつ作って User の applications を読み、applications() が user_id で絞って、自分の申請の id だけを返すかを見る。
+     * 他の人の申請があっても、applications() が自分の申請だけを返すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -111,8 +107,8 @@ class UserTest extends TestCase
     }
 
     /**
-     * 管理者1人と一般ユーザー2人がいても、スタッフ一覧に管理者の名前が出ないことを確かめる。
-     * 管理者が GET /admin/staff/list を開き、scopeGeneral() が管理者を除いて、200 で管理者の名前が出ず、admin.staff-list に一般ユーザーの名前、メール、勤怠一覧のリンクが id の順で出て、見出し「スタッフ一覧」と表の見出し「名前」「メールアドレス」「月次勤怠」がこの順に出て、各行のリンクの文字が「詳細」かを見る。
+     * 管理者がスタッフ一覧を開くと、scopeGeneral() が管理者を除き、見出し、表の見出し、一般ユーザーの名前、メール、勤怠一覧のリンクが id の順で出ることを確かめる。
+     * 名前の順で並べる誤りが分かるように、名前の読みの順と逆の順で一般ユーザーを2人作る。
      *
      * @return void 返す値はない
      */
@@ -146,8 +142,7 @@ class UserTest extends TestCase
     }
 
     /**
-     * URL の id が管理者なら、スタッフ別の勤怠一覧が 404 になることを確かめる。
-     * 管理者が自分の id で GET /admin/attendance/staff/{id} を開き、scopeGeneral() が管理者を除いて、404 になるかを見る。
+     * URL の id が管理者のとき、scopeGeneral() が管理者を除き、スタッフ別の勤怠一覧が見つからない応答になることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -161,8 +156,8 @@ class UserTest extends TestCase
     }
 
     /**
-     * ユーザーの登録の順が名前の順と違っても、管理者の勤怠一覧に id の順で出ることを確かめる。
-     * わたなべ、あおきの順に登録した2人の 2026-06-01 の勤怠があるときに、管理者が GET /admin/attendance/list を開き、scopeOrderByRegistration() が id の順に並べて、200 で admin.admin-attendance-list にわたなべ、あおきの順で出るかを見る。
+     * ユーザーの登録の順が名前の順と違うとき、管理者が勤怠一覧を開くと、scopeOrderByRegistration() が勤怠を登録の順に並べることを確かめる。
+     * 名前の順で並べる誤りが分かるように、名前の読みの順と逆の順でユーザーを登録する。
      *
      * @return void 返す値はない
      */
@@ -183,8 +178,7 @@ class UserTest extends TestCase
     }
 
     /**
-     * 他の人の今日の勤怠だけがあるなら、退勤を打っても、他の人の勤怠が変わらないことを確かめる。
-     * 他の人の出勤中の今日の勤怠だけがあるときに、一般ユーザーが POST /attendance に action=clock_out を送り、findTodayAttendanceRecord() が自分の勤怠だけを探して、/attendance に移り、他の人の勤怠が1行のまま変わらないかを見る。
+     * 他の人の今日の勤怠だけがあるとき、一般ユーザーが退勤を打っても、findTodayAttendanceRecord() が他の人の勤怠を見つけず、他の人の勤怠が変わらないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -203,8 +197,8 @@ class UserTest extends TestCase
     }
 
     /**
-     * 他の人の今日の勤怠だけがあるなら、出勤を打つと、自分の勤怠ができることを確かめる。
-     * 他の人の出勤中の今日の勤怠だけがあるときに、一般ユーザーが POST /attendance に action=clock_in を送り、findTodayAttendanceRecord() が自分の勤怠だけを探して、/attendance に移り、自分の 2026-06-01 の 10:00 出勤の勤怠ができ、他の人の勤怠が変わらないかを見る。
+     * 他の人の今日の勤怠だけがあるとき、一般ユーザーが出勤を打つと、findTodayAttendanceRecord() が他の人の勤怠を見つけず、自分の勤怠ができることを確かめる。
+     * 他の人の勤怠の出勤と見分けられるように、出勤を打つ時刻を他の人の出勤と違う時刻にする。
      *
      * @return void 返す値はない
      */
@@ -223,8 +217,7 @@ class UserTest extends TestCase
     }
 
     /**
-     * 他の人の今日の勤怠だけがあるなら、打刻の画面に「勤務外」が出ることを確かめる。
-     * 他の人の出勤中の今日の勤怠だけがあるときに、一般ユーザーが GET /attendance を開き、findTodayAttendanceRecord() が自分の勤怠だけを探して、200 で「勤務外」とボタン clock_in だけが出るかを見る。
+     * 他の人の今日の勤怠だけがあるとき、一般ユーザーが打刻の画面を開くと、findTodayAttendanceRecord() が他の人の勤怠を見つけず、勤務外の状態と出勤のボタンだけが出ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -243,8 +236,7 @@ class UserTest extends TestCase
     }
 
     /**
-     * 前の日の退勤なしの勤怠だけがあるなら、翌日に退勤を打っても、前の日の clock_out が空のままであることを確かめる。
-     * 2026-05-31 の 09:00:00 出勤で退勤なしの勤怠だけがあるときに、一般ユーザーが 2026-06-01 10:00:00 に POST /attendance に action=clock_out を送り、findTodayAttendanceRecord() が今日の勤怠を探して、/attendance に移り、勤怠が1行のままかを見る。
+     * 前の日の退勤のない勤怠だけがあるとき、翌日に退勤を打っても、findTodayAttendanceRecord() が前の日の勤怠を見つけず、前の日の退勤が空のままであることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -252,7 +244,7 @@ class UserTest extends TestCase
     {
         $user = User::factory()->create(['admin_status' => false]);
         AttendanceRecord::factory()->create(['user_id' => $user->id, 'date' => '2026-05-31', 'clock_in' => '09:00:00', 'clock_out' => null]);
-        // 出勤と同じ秒の退勤は書かれない。そのため、前の日の勤怠を見つけてしまったときに退勤が書かれてテストが落ちるように、出勤と違う時刻にする。
+        // 出勤と同じ秒の退勤は書かれない。そのため、前の日の勤怠を見つけてしまったときに退勤が書かれてテストが落ちるように、退勤を打つ時刻を出勤と違う時刻にする。
         $this->travelTo(Carbon::parse('2026-06-01 10:00:00'));
 
         $response = $this->actingAs($user)->post('/attendance', ['action' => AttendanceRecord::ACTION_CLOCK_OUT]);
@@ -263,8 +255,7 @@ class UserTest extends TestCase
     }
 
     /**
-     * 前の日の退勤なしの勤怠だけがあるなら、翌日に出勤を打つと、翌日の勤怠ができることを確かめる。
-     * 2026-05-31 の退勤なしの勤怠だけがあるときに、一般ユーザーが 2026-06-01 09:00 に POST /attendance に action=clock_in を送り、findTodayAttendanceRecord() が今日の勤怠を探して、/attendance に移り、新しい勤怠ができ、2026-05-31 の勤怠の clock_out が空のままかを見る。
+     * 前の日の退勤のない勤怠だけがあるとき、翌日に出勤を打つと、findTodayAttendanceRecord() が前の日の勤怠を見つけず、翌日の勤怠ができることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -282,8 +273,8 @@ class UserTest extends TestCase
     }
 
     /**
-     * 今の日付が勤怠の日付と同じ日（23:59:59）なら、打刻の画面に「休憩中」が出ることを確かめる。
-     * 2026-05-31 の勤怠に 23:59 からの戻りのない休憩があるときに、一般ユーザーが 23:59:59 に GET /attendance を開き、findTodayAttendanceRecord() がその勤怠を見つけて、200 でボタン break_out だけが出るかを見る。
+     * 勤怠の日の日付が変わる直前に打刻の画面を開くと、findTodayAttendanceRecord() がその日の勤怠を見つけ、休憩中の状態と休憩戻のボタンだけが出ることを確かめる。
+     * 日付の境目の直前でも今日の勤怠を見つけるかが分かるように、画面を開く時刻を勤怠の日の最後の秒にする。
      *
      * @return void 返す値はない
      */
@@ -302,8 +293,8 @@ class UserTest extends TestCase
     }
 
     /**
-     * 今の日付が勤怠の日付の翌日（00:00:00）なら、打刻の画面に「勤務外」が出ることを確かめる。
-     * 2026-05-31 の勤怠に 23:59 からの戻りのない休憩があるときに、一般ユーザーが 2026-06-01 00:00:00 に GET /attendance を開き、findTodayAttendanceRecord() が今日の勤怠を探して、200 でボタン clock_in だけが出るかを見る。
+     * 勤怠の日の翌日になった直後に打刻の画面を開くと、findTodayAttendanceRecord() が前の日の勤怠を見つけず、勤務外の状態と出勤のボタンだけが出ることを確かめる。
+     * 日付の境目の直後に前の日の勤怠を見つける誤りが分かるように、画面を開く時刻を翌日の最初の秒にする。
      *
      * @return void 返す値はない
      */
@@ -322,8 +313,7 @@ class UserTest extends TestCase
     }
 
     /**
-     * 今日の勤怠がないなら、打刻の画面に「勤務外」が出ることを確かめる。
-     * 今日の勤怠がないときに、一般ユーザーが 2026-06-01 08:00 に GET /attendance を開き、resolveAttendanceStatus() が「勤務外」を返して、200 で「勤務外」が出て、ボタン clock_in だけが出て、ボタンの文字が「出勤」かを見る。
+     * 今日の勤怠がないとき、resolveAttendanceStatus() が勤務外の状態を返し、打刻の画面に出勤のボタンだけが出ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -340,8 +330,7 @@ class UserTest extends TestCase
     }
 
     /**
-     * 退勤も休憩もない勤怠なら、打刻の画面に「出勤中」が出ることを確かめる。
-     * 09:00 出勤で退勤も休憩もない今日の勤怠があるときに、一般ユーザーが GET /attendance を開き、resolveAttendanceStatus() が「出勤中」を返して、200 で「出勤中」が出て、ボタン clock_out と break_in だけが出て、ボタンの文字が「退勤」と「休憩入」かを見る。
+     * 退勤も休憩もない今日の勤怠があるとき、resolveAttendanceStatus() が出勤中の状態を返し、打刻の画面に退勤と休憩入のボタンだけが出ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -359,8 +348,7 @@ class UserTest extends TestCase
     }
 
     /**
-     * 退勤がある勤怠なら、打刻の画面に「退勤済」と「お疲れ様でした。」が出ることを確かめる。
-     * 2026-06-01 の 09:00〜18:00 の勤怠があるときに、一般ユーザーが 19:00 に GET /attendance を開き、resolveAttendanceStatus() が「退勤済」を返して、200 でボタンが出ないかを見る。
+     * 退勤がある今日の勤怠があるとき、resolveAttendanceStatus() が退勤済の状態を返し、打刻の画面にお礼の文が出て、ボタンが出ないことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -379,8 +367,7 @@ class UserTest extends TestCase
     }
 
     /**
-     * ログインする人が一般ユーザーなら、/attendance に移ることを確かめる。
-     * ログインしていない人が POST /login に一般ユーザーの test@example.com と password を送り、homePath() が /attendance を返して、そこに移り、そのユーザーでログインするかを見る。
+     * 一般ユーザーがログインすると、homePath() が打刻の画面を返し、打刻の画面に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -395,8 +382,7 @@ class UserTest extends TestCase
     }
 
     /**
-     * ログインする人が管理者なら、/admin/attendance/list に移ることを確かめる。
-     * ログインしていない人が POST /admin/login に管理者の admin@example.com と password を送り、homePath() が /admin/attendance/list を返して、そこに移り、その管理者でログインするかを見る。
+     * 管理者がログインすると、homePath() が管理者の勤怠一覧を返し、管理者の勤怠一覧に移ることを確かめる。
      *
      * @return void 返す値はない
      */
@@ -411,7 +397,7 @@ class UserTest extends TestCase
     }
 
     /**
-     * 打刻の画面に、渡した打刻の種類のボタンだけが出て、他の打刻の種類のボタンが出ず、出たボタンの文字が打刻の種類に合うことを確かめる。
+     * 打刻の画面に渡した打刻の種類のボタンだけが出て、他の打刻の種類のボタンが出ず、出たボタンの文字が打刻の種類に合うことを確かめる。
      *
      * @param  TestResponse  $response  打刻の画面を開いた応答
      * @param  array<int, string>  $actions  出るはずのボタンの打刻の種類（AttendanceRecord の ACTION_ の定数）

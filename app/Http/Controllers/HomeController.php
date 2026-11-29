@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Auth;
 class HomeController extends Controller
 {
     /**
-     * トップページに来た人を、ログインしていなければログイン画面へ、管理者は勤怠一覧画面（管理者）へ、一般ユーザーは打刻画面へ移す。
+     * トップページに来た人を、ログインの状態と役割に合った画面へ移す。
      *
      * @return RedirectResponse ログインの状態と役割に合った画面への転送
      */

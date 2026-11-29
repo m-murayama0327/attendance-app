@@ -11,8 +11,7 @@ class LogoutResponseTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * 送る先の URL が /logout なら、/login に移ることを確かめる。
-     * 一般ユーザーが POST /logout を送り、toResponse() が送る先の URL で移る先を決めて、/login に移り、ログインしていない状態になるかを見る。
+     * 一般ユーザーのログアウトの URL に送ると、toResponse() が一般ユーザーのログイン画面に移すことを確かめる。
      *
      * @return void 返す値はない
      */
@@ -27,8 +26,7 @@ class LogoutResponseTest extends TestCase
     }
 
     /**
-     * 送る先の URL が /admin/logout なら、/admin/login に移ることを確かめる。
-     * 管理者が POST /admin/logout を送り、toResponse() が送る先の URL で移る先を決めて、/admin/login に移り、ログインしていない状態になるかを見る。
+     * 管理者のログアウトの URL に送ると、toResponse() が管理者のログイン画面に移すことを確かめる。
      *
      * @return void 返す値はない
      */
